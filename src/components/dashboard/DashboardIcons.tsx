@@ -65,6 +65,31 @@ export function MenuIcon({ className = 'h-5 w-5' }: IconProps) {
   );
 }
 
+export function SidebarToggleIcon({
+  collapsed,
+  className = 'h-4 w-4',
+}: IconProps & { collapsed: boolean }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <line x1="9" y1="4" x2="9" y2="20" />
+      {collapsed ? (
+        <path d="m13 10 2 2-2 2" />
+      ) : (
+        <path d="m15 10-2 2 2 2" />
+      )}
+    </svg>
+  );
+}
+
 export function CollapseIcon({ collapsed, className = 'h-4 w-4' }: IconProps & { collapsed: boolean }) {
   return (
     <svg

@@ -74,7 +74,7 @@ export function RolesPermissionsTab() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Roles List */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-4 dark:border-cyan-500/15 dark:bg-[#111C35]">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-zinc-800">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -182,7 +182,7 @@ export function RolesPermissionsTab() {
         </section>
 
         {/* Right: Permissions Matrix */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-8 dark:border-zinc-800 dark:bg-zinc-900">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-8 dark:border-cyan-500/15 dark:bg-[#111C35]">
           <div className="flex flex-col gap-3 border-b border-slate-100 pb-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">

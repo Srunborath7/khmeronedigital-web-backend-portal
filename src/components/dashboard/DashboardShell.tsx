@@ -18,10 +18,10 @@ import { readStoredTheme, type Theme } from '@/libs/theme';
 import { useAppStore } from '@/stores/useAppStore';
 import {
   CloseIcon,
-  CollapseIcon,
   LogoutIcon,
   MenuIcon,
   NavIcon,
+  SidebarToggleIcon,
   SunMoonIcon,
 } from './DashboardIcons';
 
@@ -128,6 +128,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         e.preventDefault();
         setSearchOpen(true);
         searchInputRef.current?.focus();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setSidebarCollapsed(!useAppStore.getState().sidebarCollapsed);
       } else if (e.key === 'Escape') {
         setSearchOpen(false);
         setThemeDropdownOpen(false);
@@ -139,12 +142,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
+  }, [setSidebarCollapsed]);
 
-  // Initialize theme from localStorage on mount
+  // Initialize theme and sidebar collapsed preference from localStorage on mount
   useEffect(() => {
     setTheme(readStoredTheme());
-  }, [setTheme]);
+    try {
+      const savedCollapsed = localStorage.getItem('fp_sidebar_collapsed');
+      if (savedCollapsed === '1') {
+        setSidebarCollapsed(true);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [setTheme, setSidebarCollapsed]);
 
   // Hydrate auth session and enrich from /api/v1/auth/me
   useEffect(() => {
@@ -239,20 +250,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     .join('') || 'KD';
 
   const sidebarContent = (
-    <div className="relative flex h-full flex-col bg-slate-950 text-slate-200">
-      {/* Desktop Edge Collapse/Expand Button */}
-      <button
-        type="button"
-        onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-        aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        className="absolute -right-3 top-5 z-20 hidden h-6 w-6 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-slate-300 shadow-md transition hover:border-indigo-500 hover:bg-indigo-600 hover:text-white lg:flex"
-      >
-        <CollapseIcon collapsed={sidebarCollapsed} className="h-3.5 w-3.5" />
-      </button>
+    <div className="relative flex h-full flex-col bg-[#080F1F] text-[#F1F5F9]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.22),transparent_65%),radial-gradient(circle_at_top_right,rgba(34,211,238,0.14),transparent_65%)]"
+      />
 
       {/* Brand Header */}
       <div
-        className={`flex h-16 items-center border-b border-slate-800/80 ${
+        className={`relative z-10 flex h-16 items-center border-b border-white/[0.08] ${
           sidebarCollapsed ? 'justify-center px-2' : 'px-4'
         }`}
       >
@@ -261,7 +267,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           className="flex items-center gap-3 overflow-hidden"
           onClick={() => setMobileMenuOpen(false)}
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500 font-semibold text-white shadow-md shadow-indigo-500/30">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary font-semibold text-white shadow-lg shadow-primary/25">
             K
           </span>
           {!sidebarCollapsed && (
@@ -315,7 +321,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
                   return (
                     <div key={item.id} className="group/nav relative space-y-1">
-                      <div className="flex items-center gap-1">
+                      <div className="relative flex items-center gap-1">
+                        {isActive && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute -left-2 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#22D3EE]"
+                          />
+                        )}
                         <Link
                           href={item.href}
                           onClick={() => setMobileMenuOpen(false)}
@@ -326,8 +338,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                               : 'flex-1 justify-between px-3 py-2.5'
                           } ${
                             isActive
-                              ? 'bg-indigo-500/15 text-white ring-1 ring-inset ring-indigo-500/30'
-                              : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
+                              ? 'bg-primary/20 text-[#F1F5F9] ring-1 ring-inset ring-[#22D3EE]/35'
+                              : 'text-slate-400 hover:bg-[#111C35]/80 hover:text-[#F1F5F9]'
                           }`}
                         >
                           <span className="flex items-center gap-3 overflow-hidden">
@@ -335,8 +347,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                               name={item.icon}
                               className={`h-4 w-4 shrink-0 ${
                                 isActive
-                                  ? 'text-indigo-400'
-                                  : 'text-slate-400 group-hover:text-slate-200'
+                                  ? 'text-[#22D3EE]'
+                                  : 'text-slate-400 group-hover:text-[#22D3EE]'
                               }`}
                             />
                             {!sidebarCollapsed && (
@@ -374,10 +386,22 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                         )}
                       </div>
 
+                      {/* Collapsed Hover Tooltip (for items without children) */}
+                      {sidebarCollapsed && !hasChildren && (
+                        <div className="pointer-events-none invisible absolute left-full top-1/2 z-40 ml-2.5 flex -translate-y-1/2 translate-x-1 items-center gap-2 whitespace-nowrap rounded-lg border border-cyan-500/20 bg-[#111C35] px-2.5 py-1.5 text-xs font-medium text-[#F1F5F9] opacity-0 shadow-xl transition-all duration-150 group-hover/nav:visible group-hover/nav:translate-x-0 group-hover/nav:opacity-100">
+                          <span>{item.label}</span>
+                          {item.badge && (
+                            <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-slate-300">
+                              {item.badge}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
                       {/* Collapsed Hover Flyout for Child Links */}
                       {sidebarCollapsed && hasChildren && (
-                        <div className="invisible absolute left-full top-0 z-40 ml-2 w-48 translate-x-1 rounded-xl border border-slate-800 bg-slate-950 p-1.5 opacity-0 shadow-xl transition-all duration-150 group-hover/nav:visible group-hover/nav:translate-x-0 group-hover/nav:opacity-100">
-                          <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        <div className="invisible absolute left-full top-0 z-40 ml-2 w-48 translate-x-1 rounded-xl border border-cyan-500/20 bg-[#111C35] p-1.5 opacity-0 shadow-xl transition-all duration-150 group-hover/nav:visible group-hover/nav:translate-x-0 group-hover/nav:opacity-100">
+                          <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                             {item.label}
                           </p>
                           {item.children!.map((child) => {
@@ -390,8 +414,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                                 href={child.href}
                                 className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                                   childActive
-                                    ? 'bg-indigo-500/20 text-indigo-300'
-                                    : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                                    ? 'bg-[#2563EB]/25 text-[#22D3EE]'
+                                    : 'text-slate-300 hover:bg-[#080F1F] hover:text-[#F1F5F9]'
                                 }`}
                               >
                                 <NavIcon name={child.icon} className="h-3.5 w-3.5 shrink-0" />
@@ -415,16 +439,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                                 onClick={() => setMobileMenuOpen(false)}
                                 className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                                   childActive
-                                    ? 'bg-indigo-500/20 text-indigo-300'
-                                    : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
+                                    ? 'bg-[#2563EB]/20 text-[#22D3EE]'
+                                    : 'text-slate-400 hover:bg-[#111C35]/80 hover:text-[#F1F5F9]'
                                 }`}
                               >
                                 <NavIcon
                                   name={child.icon}
                                   className={`h-3.5 w-3.5 shrink-0 ${
                                     childActive
-                                      ? 'text-indigo-400'
-                                      : 'text-slate-500 group-hover:text-slate-300'
+                                      ? 'text-[#22D3EE]'
+                                      : 'text-slate-500 group-hover:text-[#22D3EE]'
                                   }`}
                                 />
                                 <span className="truncate">{child.label}</span>
@@ -443,14 +467,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       </nav>
 
       {/* Bottom User Card */}
-      <div className="border-t border-slate-800/80 p-3">
+      <div className="border-t border-white/[0.06] p-3">
         <div
-          className={`flex items-center rounded-xl bg-slate-900/80 ${
+          title={sidebarCollapsed ? `${displayName} · ${currentUser?.role ?? 'Member'}` : undefined}
+          className={`flex items-center rounded-xl border border-white/[0.06] bg-[#111C35]/70 ${
             sidebarCollapsed ? 'mx-auto h-10 w-10 justify-center p-0' : 'gap-3 p-2.5'
           }`}
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/20 text-xs font-semibold text-indigo-300 ring-1 ring-indigo-500/30">
+          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/20 text-xs font-semibold text-[#22D3EE] ring-1 ring-[#22D3EE]/30">
             {initials}
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#080F1F] bg-emerald-400"
+            />
           </div>
           {!sidebarCollapsed && (
             <div className="min-w-0 flex-1">
@@ -466,10 +495,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50 font-sans text-slate-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="flex min-h-screen bg-[#F1F5F9] font-sans text-[#080F1F] dark:bg-[#080F1F] dark:text-[#F1F5F9]">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden shrink-0 border-r border-slate-200/80 transition-all duration-200 lg:block dark:border-zinc-800 ${
+        className={`relative z-40 hidden shrink-0 border-r border-slate-200/80 transition-all duration-200 lg:block dark:border-white/[0.08] ${
           sidebarCollapsed ? 'w-[72px]' : 'w-64'
         }`}
       >
@@ -480,7 +509,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#080F1F]/70 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside className="relative z-10 h-full w-64 shadow-2xl">{sidebarContent}</aside>
@@ -490,7 +519,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Header */}
-        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/85">
+        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#080F1F]/85">
           <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
               <button
@@ -502,13 +531,24 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <MenuIcon />
               </button>
 
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                title={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
+                aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                className="hidden h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-600 shadow-xs transition hover:border-primary/40 hover:text-primary lg:inline-flex dark:border-white/[0.08] dark:bg-[#111C35] dark:text-slate-300 dark:hover:border-[#22D3EE]/40 dark:hover:text-[#22D3EE]"
+              >
+                <SidebarToggleIcon collapsed={sidebarCollapsed} className="h-4 w-4" />
+              </button>
+
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                <div className="flex items-center gap-2.5">
+                  <h2 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
                     {ROUTE_LABELS[pathname] ?? 'Portal'}
                   </h2>
                   {currentUser?.CompanyCode && (
-                    <span className="hidden rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-indigo-700 sm:inline-flex dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300">
+                    <span className="hidden items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-primary sm:inline-flex dark:border-[#22D3EE]/25 dark:bg-[#06B6D4]/10 dark:text-[#22D3EE]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#22D3EE]" />
                       {currentUser.CompanyCode}
                     </span>
                   )}
@@ -551,15 +591,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       }
                     }}
                     placeholder="Search pages..."
-                    className="h-9 w-48 rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-11 text-xs text-slate-800 placeholder:text-slate-400 transition focus:w-64 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:placeholder:text-zinc-500 dark:focus:bg-zinc-950"
+                    className="h-9 w-48 rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-11 text-xs text-slate-800 placeholder:text-slate-400 transition focus:w-64 focus:border-primary focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#111C35] dark:text-[#F1F5F9] dark:placeholder:text-slate-400 dark:focus:border-[#22D3EE]/50 dark:focus:bg-[#111C35]"
                   />
-                  <kbd className="pointer-events-none absolute right-2 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400">
+                  <kbd className="pointer-events-none absolute right-2 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-400 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-slate-400">
                     ⌘K
                   </kbd>
                 </div>
 
                 {searchOpen && (
-                  <div className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-cyan-500/20 dark:bg-[#111C35]">
                     <p className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
                       {pageQuery.trim() ? 'Matching Pages' : 'Quick Navigation'}
                     </p>
@@ -608,7 +648,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   onClick={() => setThemeDropdownOpen((v) => !v)}
                   aria-expanded={themeDropdownOpen}
                   aria-haspopup="menu"
-                  className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                  className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#111C35] dark:text-[#F1F5F9] dark:hover:border-[#22D3EE]/40"
                 >
                   <SunMoonIcon className="h-3.5 w-3.5" />
                   <span className="hidden capitalize sm:inline">{theme}</span>
@@ -630,7 +670,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 {themeDropdownOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-full z-50 mt-2 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
+                    className="absolute right-0 top-full z-50 mt-2 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-cyan-500/20 dark:bg-[#111C35]"
                   >
                     {THEME_OPTIONS.map((opt) => {
                       const active = theme === opt.value;
@@ -662,7 +702,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={handleSignOut}
                 disabled={isSigningOut}
-                className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-rose-500/30 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60 dark:border-white/[0.08] dark:bg-[#111C35] dark:text-[#F1F5F9] dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
               >
                 <LogoutIcon className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">
@@ -674,16 +714,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           {/* Open Tabs Strip */}
           {tabs.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto border-t border-slate-100 px-4 py-1.5 sm:px-6 lg:px-8 dark:border-zinc-800/80">
+            <div className="flex items-center gap-1.5 overflow-x-auto border-t border-slate-100 px-4 py-1.5 sm:px-6 lg:px-8 dark:border-white/[0.06]">
               {tabs.map((tab) => {
                 const active = pathname === tab.href;
                 return (
                   <div
                     key={tab.href}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                    className={`group inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                       active
-                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'
-                        : 'text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-900'
+                        ? 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/20 dark:bg-[#111C35] dark:text-[#22D3EE] dark:ring-[#22D3EE]/25'
+                        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-[#111C35]/70 dark:hover:text-[#F1F5F9]'
                     }`}
                   >
                     <Link href={tab.href} className="whitespace-nowrap">
@@ -694,7 +734,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                         type="button"
                         onClick={() => closeTab(tab.href)}
                         aria-label={`Close ${tab.label} tab`}
-                        className="rounded p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                        className={`rounded p-0.5 transition hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white ${
+                          active ? 'opacity-100' : 'opacity-60 group-hover:opacity-100'
+                        }`}
                       >
                         <CloseIcon />
                       </button>

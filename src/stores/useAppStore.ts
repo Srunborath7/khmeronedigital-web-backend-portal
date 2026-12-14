@@ -42,7 +42,16 @@ export const useAppStore = create<AppState>((set, get) => ({
   // ThemeProvider replaces this with the stored preference on mount.
   theme: DEFAULT_THEME,
   locale: DEFAULT_LOCALE,
-  setSidebarCollapsed: (v) => set({ sidebarCollapsed: v }),
+  setSidebarCollapsed: (v) => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('fp_sidebar_collapsed', v ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    set({ sidebarCollapsed: v });
+  },
   setCurrentUser: (user) => set({ currentUser: user }),
   setTheme: (theme) => {
     storeTheme(theme);

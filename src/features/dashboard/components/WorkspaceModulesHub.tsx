@@ -17,7 +17,7 @@ export function WorkspaceModulesHub() {
   return (
     <section
       id="modules"
-      className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs lg:col-span-8 dark:border-zinc-800 dark:bg-zinc-900"
+      className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs lg:col-span-8 dark:border-cyan-500/15 dark:bg-[#111C35]"
     >
       <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
         <div>

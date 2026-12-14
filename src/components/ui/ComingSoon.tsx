@@ -27,19 +27,14 @@ export default function ComingSoon({
 }: ComingSoonProps) {
   return (
     <div className="mx-auto flex max-w-2xl flex-col items-center justify-center py-14">
-      <div className="relative w-full overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-8 text-center shadow-sm sm:p-12 dark:border-zinc-800 dark:bg-zinc-900">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-indigo-50/70 to-transparent dark:from-indigo-500/10"
-        />
-
-        <div className="relative z-10">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600/10 text-indigo-600 ring-1 ring-indigo-500/20 dark:bg-indigo-500/15 dark:text-indigo-300">
+      <div className="w-full overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-8 text-center shadow-sm sm:p-12 dark:border-white/[0.08] dark:bg-[#111C35]">
+        <div>
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-[#080F1F] dark:text-[#F1F5F9]">
             <NavIcon name={icon} className="h-6 w-6" />
           </div>
 
-          <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-slate-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-slate-400 dark:bg-slate-400" />
             Coming Soon
           </div>
 
@@ -59,9 +54,9 @@ export default function ComingSoon({
           </p>
 
           {requiredPermission && (
-            <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-1.5 text-xs text-slate-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
+            <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-1.5 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-slate-300">
               <span>Required permission:</span>
-              <code className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+              <code className="font-mono font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 {requiredPermission}
               </code>
             </div>
@@ -70,13 +65,13 @@ export default function ComingSoon({
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/dashboard"
-              className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500"
+              className="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-primary/20 transition hover:bg-primary/90"
             >
               Back to Dashboard
             </Link>
             <Link
               href="/setting"
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-[#F1F5F9] dark:hover:bg-white/[0.06]"
             >
               Go to Settings
             </Link>
