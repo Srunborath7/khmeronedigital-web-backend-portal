@@ -61,7 +61,7 @@ export default function LoginPage() {
       const claims = decodeJwt(tokens.access_token);
       setTenantCode(claims?.company_code ?? claims?.tenant_code ?? null);
 
-      router.push('/');
+      router.push('/dashboard');
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError) {

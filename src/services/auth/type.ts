@@ -77,3 +77,14 @@ export interface AuthAccountResponse {
   created_at: string;
   updated_at: string;
 }
+
+export interface AuthAccountUpdateRequest {
+  username?: string | null;
+  phone_number?: string | null;
+  role_id?: string | null;
+  role?: AccountRole | null;
+  status?: AccountStatus | null;
+  company_code?: string | null;
+  is_active?: boolean | null;
+  is_verified?: boolean | null;
+}
