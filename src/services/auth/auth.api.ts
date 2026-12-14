@@ -1,6 +1,7 @@
 import { http } from '@/services/http';
 import type {
   AuthAccountResponse,
+  AuthAccountUpdateRequest,
   AuthLoginRequest,
   AuthRegisterRequest,
   PlanRegisterRequest,
@@ -70,5 +71,18 @@ export const authApi = {
   /** Fetch the currently authenticated account profile. */
   me(): Promise<AuthAccountResponse> {
     return http.get<AuthAccountResponse>(`${AUTH_PREFIX}/me`);
+  },
+
+  /** List accounts visible to the current admin. */
+  listAccounts(): Promise<AuthAccountResponse[]> {
+    return http.get<AuthAccountResponse[]>(`${AUTH_PREFIX}/accounts`);
+  },
+
+  /** Update an account's role, status, or active state. */
+  updateAccount(
+    accountId: string,
+    payload: AuthAccountUpdateRequest
+  ): Promise<AuthAccountResponse> {
+    return http.patch<AuthAccountResponse>(`${AUTH_PREFIX}/accounts/${accountId}`, payload);
   },
 };
