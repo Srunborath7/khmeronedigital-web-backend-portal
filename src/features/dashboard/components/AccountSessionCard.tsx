@@ -16,7 +16,7 @@ export function AccountSessionCard({
   return (
     <section
       id="account"
-      className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs lg:col-span-4 dark:border-zinc-800 dark:bg-zinc-900"
+      className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs lg:col-span-4 dark:border-cyan-500/15 dark:bg-[#111C35]"
     >
       <h2 className="text-base font-semibold text-slate-900 dark:text-white">
         Account & Session

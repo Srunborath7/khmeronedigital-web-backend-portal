@@ -19,7 +19,7 @@ export function DashboardStatsGrid({
 }: DashboardStatsGridProps) {
   return (
     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
         <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400">
           Account Status
         </p>
@@ -42,7 +42,7 @@ export function DashboardStatsGrid({
         </p>
       </div>
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
         <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400">
           Role & Access
         </p>
@@ -59,7 +59,7 @@ export function DashboardStatsGrid({
         </p>
       </div>
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
         <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400">
           Workspace Tenant
         </p>
@@ -76,7 +76,7 @@ export function DashboardStatsGrid({
         </p>
       </div>
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
         <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400">
           Last Sign-In
         </p>
