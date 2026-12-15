@@ -1,5 +1,6 @@
 import { ApiError } from '@/types/api.types';
 import {
+  decodeJwt,
   endSession,
   getAccessToken,
   getRefreshToken,
@@ -73,7 +74,13 @@ function parseErrorPayload(
 
 let refreshPromise: Promise<string | null> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
+function isExpiringSoon(token: string, bufferMs = 60_000): boolean {
+  const payload = decodeJwt(token);
+  if (!payload?.exp) return false;
+  return payload.exp * 1000 <= Date.now() + bufferMs;
+}
+
+export async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
   const refreshToken = getRefreshToken();
@@ -129,7 +136,11 @@ export async function httpRequest<T>(
   }
 
   if (auth) {
-    const token = getAccessToken();
+    let token = getAccessToken();
+    if ((!token || isExpiringSoon(token)) && !skipRefresh) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed) token = refreshed;
+    }
     if (token && !headers.has('Authorization')) {
       headers.set('Authorization', `Bearer ${token}`);
     }

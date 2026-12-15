@@ -9,6 +9,7 @@ import {
   type RoleResponse,
   type RoleWithPermissionsResponse,
 } from '@/services/role';
+import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
 
 export function useRolesPermissions() {
@@ -113,9 +114,13 @@ export function useRolesPermissions() {
       setRoles((prev) => [...prev, created]);
       setSelectedRoleId(created.id);
       await loadRoleDetail(created.id);
+      toast.success('Role created', created.name);
       return true;
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to create role.');
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to create role.';
+      setError(message);
+      toast.error('Create failed', message);
       return false;
     } finally {
       setSaving(false);
@@ -135,8 +140,12 @@ export function useRolesPermissions() {
         if (nextId) await loadRoleDetail(nextId);
         else setSelectedRoleDetail(null);
       }
+      toast.success('Role deleted', 'The role has been removed.');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to delete role.');
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to delete role.';
+      setError(message);
+      toast.error('Delete failed', message);
     } finally {
       setSaving(false);
     }
@@ -148,11 +157,13 @@ export function useRolesPermissions() {
     try {
       const created = await roleApi.createPermission(payload);
       setPermissions((prev) => [...prev, created]);
+      toast.success('Permission created', created.code);
       return true;
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Failed to create permission.'
-      );
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to create permission.';
+      setError(message);
+      toast.error('Create failed', message);
       return false;
     } finally {
       setSaving(false);
@@ -188,12 +199,14 @@ export function useRolesPermissions() {
         ]);
         setSelectedRoleDetail(updated);
       }
+      toast.success('Permission updated');
     } catch (err) {
-      setError(
+      const message =
         err instanceof ApiError
           ? err.message
-          : 'Failed to update role permissions.'
-      );
+          : 'Failed to update role permissions.';
+      setError(message);
+      toast.error('Update failed', message);
     } finally {
       setSaving(false);
     }

@@ -40,15 +40,15 @@ export function Sidebar({
   }
 
   const sidebarContent = (
-    <div className="relative flex h-full flex-col bg-[#080F1F] text-[#F1F5F9]">
+    <div className="relative flex h-full flex-col bg-white text-slate-900 dark:bg-[#080F1F] dark:text-[#F1F5F9]">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.22),transparent_65%),radial-gradient(circle_at_top_right,rgba(34,211,238,0.14),transparent_65%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.08),transparent_65%),radial-gradient(circle_at_top_right,rgba(6,182,212,0.06),transparent_65%)] dark:bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.22),transparent_65%),radial-gradient(circle_at_top_right,rgba(34,211,238,0.14),transparent_65%)]"
       />
 
       {/* Brand Header */}
       <div
-        className={`relative z-10 flex h-16 items-center border-b border-white/[0.08] ${
+        className={`relative z-10 flex h-16 items-center border-b border-slate-200/80 dark:border-white/[0.08] ${
           collapsed ? 'justify-center px-2' : 'px-4'
         }`}
       >
@@ -62,10 +62,10 @@ export function Sidebar({
           </span>
           {!collapsed && (
             <div className="min-w-0">
-              <span className="block truncate text-sm font-semibold tracking-tight text-white">
+              <span className="block truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-white">
                 {brandName}
               </span>
-              <span className="block truncate text-[11px] text-slate-400">
+              <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
                 {companyCode ? `Tenant · ${companyCode}` : 'Admin Portal'}
               </span>
             </div>
@@ -86,11 +86,11 @@ export function Sidebar({
           return (
             <div key={section.key} className="space-y-1.5">
               {!collapsed ? (
-                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                   {section.title}
                 </p>
               ) : (
-                <div className="mx-auto my-1 h-px w-6 bg-slate-800/80" />
+                <div className="mx-auto my-1 h-px w-6 bg-slate-200 dark:bg-slate-800/80" />
               )}
               <div className="space-y-1">
                 {items.map((item) => {
@@ -113,7 +113,7 @@ export function Sidebar({
                         {isActive && (
                           <span
                             aria-hidden="true"
-                            className="absolute -left-2 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#22D3EE]"
+                            className="absolute -left-2 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary dark:bg-[#22D3EE]"
                           />
                         )}
                         <Link
@@ -126,8 +126,8 @@ export function Sidebar({
                               : 'flex-1 justify-between px-3 py-2.5'
                           } ${
                             isActive
-                              ? 'bg-primary/20 text-[#F1F5F9] ring-1 ring-inset ring-[#22D3EE]/35'
-                              : 'text-slate-400 hover:bg-[#111C35]/80 hover:text-[#F1F5F9]'
+                              ? 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/20 dark:bg-primary/20 dark:text-[#F1F5F9] dark:ring-[#22D3EE]/35'
+                              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#111C35]/80 dark:hover:text-[#F1F5F9]'
                           }`}
                         >
                           <span className="flex items-center gap-3 overflow-hidden">
@@ -135,8 +135,8 @@ export function Sidebar({
                               name={item.icon}
                               className={`h-4 w-4 shrink-0 ${
                                 isActive
-                                  ? 'text-[#22D3EE]'
-                                  : 'text-slate-400 group-hover:text-[#22D3EE]'
+                                  ? 'text-primary dark:text-[#22D3EE]'
+                                  : 'text-slate-400 group-hover:text-primary dark:group-hover:text-[#22D3EE]'
                               }`}
                             />
                             {!collapsed && (
@@ -144,7 +144,7 @@ export function Sidebar({
                             )}
                           </span>
                           {!collapsed && item.badge && (
-                            <span className="ml-2 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-400">
+                            <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                               {item.badge}
                             </span>
                           )}
@@ -155,7 +155,7 @@ export function Sidebar({
                             type="button"
                             onClick={() => toggleMenu(item.id)}
                             aria-label={`Toggle ${item.label} submenu`}
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-900 hover:text-white"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-900 dark:hover:text-white"
                           >
                             <svg
                               className={`h-3.5 w-3.5 transition-transform duration-200 ${
@@ -176,10 +176,10 @@ export function Sidebar({
 
                       {/* Collapsed Hover Tooltip */}
                       {collapsed && !hasChildren && (
-                        <div className="pointer-events-none invisible absolute left-full top-1/2 z-40 ml-2.5 flex -translate-y-1/2 translate-x-1 items-center gap-2 whitespace-nowrap rounded-lg border border-cyan-500/20 bg-[#111C35] px-2.5 py-1.5 text-xs font-medium text-[#F1F5F9] opacity-0 shadow-xl transition-all duration-150 group-hover/nav:visible group-hover/nav:translate-x-0 group-hover/nav:opacity-100">
+                        <div className="pointer-events-none invisible absolute left-full top-1/2 z-40 ml-2.5 flex -translate-y-1/2 translate-x-1 items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 opacity-0 shadow-xl transition-all duration-150 group-hover/nav:visible group-hover/nav:translate-x-0 group-hover/nav:opacity-100 dark:border-cyan-500/20 dark:bg-[#111C35] dark:text-[#F1F5F9]">
                           <span>{item.label}</span>
                           {item.badge && (
-                            <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-slate-300">
+                            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-white/10 dark:text-slate-300">
                               {item.badge}
                             </span>
                           )}
@@ -188,7 +188,7 @@ export function Sidebar({
 
                       {/* Collapsed Hover Flyout for Child Links */}
                       {collapsed && hasChildren && (
-                        <div className="invisible absolute left-full top-0 z-40 ml-2 w-48 translate-x-1 rounded-xl border border-cyan-500/20 bg-[#111C35] p-1.5 opacity-0 shadow-xl transition-all duration-150 group-hover/nav:visible group-hover/nav:translate-x-0 group-hover/nav:opacity-100">
+                        <div className="invisible absolute left-full top-0 z-40 ml-2 w-48 translate-x-1 rounded-xl border border-slate-200 bg-white p-1.5 opacity-0 shadow-xl transition-all duration-150 group-hover/nav:visible group-hover/nav:translate-x-0 group-hover/nav:opacity-100 dark:border-cyan-500/20 dark:bg-[#111C35]">
                           <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                             {item.label}
                           </p>
@@ -202,8 +202,8 @@ export function Sidebar({
                                 href={child.href}
                                 className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                                   childActive
-                                    ? 'bg-[#2563EB]/25 text-[#22D3EE]'
-                                    : 'text-slate-300 hover:bg-[#080F1F] hover:text-[#F1F5F9]'
+                                    ? 'bg-primary/10 text-primary dark:bg-[#2563EB]/25 dark:text-[#22D3EE]'
+                                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#080F1F] dark:hover:text-[#F1F5F9]'
                                 }`}
                               >
                                 <NavIcon name={child.icon} className="h-3.5 w-3.5 shrink-0" />
@@ -215,7 +215,7 @@ export function Sidebar({
                       )}
 
                       {!collapsed && hasChildren && isExpanded && (
-                        <div className="ml-4 space-y-1 border-l border-slate-800 pl-3">
+                        <div className="ml-4 space-y-1 border-l border-slate-200 pl-3 dark:border-slate-800">
                           {item.children!.map((child) => {
                             const childActive =
                               pathname === child.href ||
@@ -227,16 +227,16 @@ export function Sidebar({
                                 onClick={onCloseMobile}
                                 className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                                   childActive
-                                    ? 'bg-[#2563EB]/20 text-[#22D3EE]'
-                                    : 'text-slate-400 hover:bg-[#111C35]/80 hover:text-[#F1F5F9]'
+                                    ? 'bg-primary/10 text-primary dark:bg-[#2563EB]/20 dark:text-[#22D3EE]'
+                                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#111C35]/80 dark:hover:text-[#F1F5F9]'
                                 }`}
                               >
                                 <NavIcon
                                   name={child.icon}
                                   className={`h-3.5 w-3.5 shrink-0 ${
                                     childActive
-                                      ? 'text-[#22D3EE]'
-                                      : 'text-slate-500 group-hover:text-[#22D3EE]'
+                                      ? 'text-primary dark:text-[#22D3EE]'
+                                      : 'text-slate-400 group-hover:text-primary dark:text-slate-500 dark:group-hover:text-[#22D3EE]'
                                   }`}
                                 />
                                 <span className="truncate">{child.label}</span>
@@ -255,24 +255,24 @@ export function Sidebar({
       </nav>
 
       {/* Bottom User Card */}
-      <div className="border-t border-white/[0.06] p-3">
+      <div className="border-t border-slate-200/80 p-3 dark:border-white/[0.06]">
         <div
           title={collapsed ? `${displayName} · ${role}` : undefined}
-          className={`flex items-center rounded-xl border border-white/[0.06] bg-[#111C35]/70 ${
+          className={`flex items-center rounded-xl border border-slate-200/80 bg-slate-50 dark:border-white/[0.06] dark:bg-[#111C35]/70 ${
             collapsed ? 'mx-auto h-10 w-10 justify-center p-0' : 'gap-3 p-2.5'
           }`}
         >
-          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/20 text-xs font-semibold text-[#22D3EE] ring-1 ring-[#22D3EE]/30">
+          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold text-primary ring-1 ring-primary/20 dark:bg-primary/20 dark:text-[#22D3EE] dark:ring-[#22D3EE]/30">
             {initials}
             <span
               aria-hidden="true"
-              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#080F1F] bg-emerald-400"
+              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400 dark:border-[#080F1F]"
             />
           </div>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-white">{displayName}</p>
-              <p className="truncate text-[11px] capitalize text-slate-400">{role}</p>
+              <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">{displayName}</p>
+              <p className="truncate text-[11px] capitalize text-slate-500 dark:text-slate-400">{role}</p>
             </div>
           )}
         </div>

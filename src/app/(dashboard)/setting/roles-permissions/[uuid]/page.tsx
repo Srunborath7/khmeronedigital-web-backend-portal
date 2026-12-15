@@ -8,6 +8,7 @@ import {
   type PermissionResponse,
   type RoleWithPermissionsResponse,
 } from '@/services/role';
+import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
 
 const BADGE_COLORS = [
@@ -47,7 +48,6 @@ function RoleDetailContent() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedNotice, setSavedNotice] = useState(false);
 
   // Editable fields
   const [name, setName] = useState('');
@@ -119,7 +119,6 @@ function RoleDetailContent() {
   }, [permissions]);
 
   function togglePermission(permissionId: string) {
-    setSavedNotice(false);
     setDraftPermissionIds((prev) => {
       const next = new Set(prev);
       if (next.has(permissionId)) next.delete(permissionId);
@@ -129,7 +128,6 @@ function RoleDetailContent() {
   }
 
   function toggleGroup(perms: PermissionResponse[]) {
-    setSavedNotice(false);
     const allSelected = perms.every((p) => draftPermissionIds.has(p.id));
     setDraftPermissionIds((prev) => {
       const next = new Set(prev);
@@ -142,12 +140,10 @@ function RoleDetailContent() {
   }
 
   function selectAllPermissions() {
-    setSavedNotice(false);
     setDraftPermissionIds(new Set(permissions.map((p) => p.id)));
   }
 
   function clearAllPermissions() {
-    setSavedNotice(false);
     setDraftPermissionIds(new Set());
   }
 
@@ -161,7 +157,6 @@ function RoleDetailContent() {
 
     setSaving(true);
     setError(null);
-    setSavedNotice(false);
 
     try {
       const detailsChanged =
@@ -198,9 +193,12 @@ function RoleDetailContent() {
       setDraftPermissionIds(
         new Set(refreshed.role_permissions.map((rp) => rp.permission_id))
       );
-      setSavedNotice(true);
+      toast.success('Role updated', `${refreshed.name} permissions saved.`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to save role changes.');
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to save role changes.';
+      setError(message);
+      toast.error('Save failed', message);
     } finally {
       setSaving(false);
     }
@@ -212,10 +210,14 @@ function RoleDetailContent() {
     setError(null);
     try {
       await roleApi.deleteRole(role.id);
+      toast.success('Role deleted', `${role.name} has been removed.`);
       router.push('/setting/roles-permissions');
       router.refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to delete role.');
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to delete role.';
+      setError(message);
+      toast.error('Delete failed', message);
       setSaving(false);
     }
   }
@@ -240,8 +242,12 @@ function RoleDetailContent() {
       setPermAction('');
       setPermDescription('');
       setShowPermForm(false);
+      toast.success('Permission created', created.code);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to create permission.');
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to create permission.';
+      setError(message);
+      toast.error('Create failed', message);
     } finally {
       setSaving(false);
     }
@@ -302,12 +308,6 @@ function RoleDetailContent() {
         </div>
       </div>
 
-      {savedNotice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-          Role and permissions saved successfully.
-        </div>
-      )}
-
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
           {error}
@@ -347,7 +347,6 @@ function RoleDetailContent() {
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
-                setSavedNotice(false);
               }}
               className="w-full bg-transparent text-xl font-bold text-slate-900 outline-none placeholder:text-slate-300 dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
             />
@@ -375,7 +374,6 @@ function RoleDetailContent() {
                 value={description}
                 onChange={(e) => {
                   setDescription(e.target.value);
-                  setSavedNotice(false);
                 }}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-primary focus:ring-1 focus:ring-primary dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
               />

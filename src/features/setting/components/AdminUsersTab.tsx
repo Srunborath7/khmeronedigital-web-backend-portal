@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Select } from '@/components/ui/Select';
 import type { AccountRole, AccountStatus } from '@/services/auth/type';
 import { useAdminUsers } from '../hooks/useAdminUsers';
 
@@ -70,18 +71,21 @@ export function AdminUsersTab() {
             />
           </div>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as 'all' | AccountStatus)}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-          >
-            <option value="all">All statuses ({totalCount})</option>
-            {STATUS_OPTIONS.map((st) => (
-              <option key={st} value={st}>
-                {st.replace(/_/g, ' ')}
-              </option>
-            ))}
-          </select>
+          <div className="w-48">
+            <Select
+              ariaLabel="Filter by status"
+              value={statusFilter}
+              onChange={(val) => setStatusFilter(val as 'all' | AccountStatus)}
+              capitalize
+              options={[
+                { value: 'all', label: `All statuses (${totalCount})` },
+                ...STATUS_OPTIONS.map((st) => ({
+                  value: st,
+                  label: st.replace(/_/g, ' '),
+                })),
+              ]}
+            />
+          </div>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -182,53 +186,54 @@ export function AdminUsersTab() {
                         className="px-5 py-3.5"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <select
-                          aria-label={`Role for ${acc.email ?? acc.id}`}
-                          disabled={isBusy}
-                          value={acc.role}
-                          onChange={(e) => {
-                            const nextRole = e.target.value as AccountRole;
-                            const nextRoleObj = roles.find(
-                              (r) => r.name.toLowerCase() === nextRole
-                            );
-                            changeRole(acc.id, nextRole, nextRoleObj?.id ?? acc.role_id);
-                          }}
-                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium capitalize text-slate-700 focus:border-primary focus:outline-none disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-                        >
-                          {ROLE_OPTIONS.map((roleOpt) => (
-                            <option key={roleOpt} value={roleOpt}>
-                              {roleOpt.replace(/_/g, ' ')}
-                            </option>
-                          ))}
-                        </select>
-                        {matchedRole && (
-                          <span className="ml-2 text-[11px] text-slate-400">
-                            ({matchedRole.name})
-                          </span>
-                        )}
+                        <div className="flex items-center gap-2">
+                          <Select
+                            ariaLabel={`Role for ${acc.email ?? acc.id}`}
+                            disabled={isBusy}
+                            size="sm"
+                            capitalize
+                            className="w-36"
+                            value={acc.role}
+                            onChange={(val) => {
+                              const nextRole = val as AccountRole;
+                              const nextRoleObj = roles.find(
+                                (r) => r.name.toLowerCase() === nextRole
+                              );
+                              changeRole(acc.id, nextRole, nextRoleObj?.id ?? acc.role_id);
+                            }}
+                            options={ROLE_OPTIONS.map((roleOpt) => ({
+                              value: roleOpt,
+                              label: roleOpt.replace(/_/g, ' '),
+                            }))}
+                          />
+                          {matchedRole && (
+                            <span className="text-[11px] text-slate-400">
+                              ({matchedRole.name})
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td
                         className="px-5 py-3.5"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <select
-                          aria-label={`Status for ${acc.email ?? acc.id}`}
+                        <Select
+                          ariaLabel={`Status for ${acc.email ?? acc.id}`}
                           disabled={isBusy}
+                          size="sm"
+                          capitalize
+                          className="w-40"
+                          triggerClassName={`!rounded-full border-transparent ${STATUS_BADGE[acc.status]}`}
                           value={acc.status}
-                          onChange={(e) =>
-                            changeStatus(acc.id, e.target.value as AccountStatus)
+                          onChange={(val) =>
+                            changeStatus(acc.id, val as AccountStatus)
                           }
-                          className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize focus:outline-none disabled:opacity-50 ${
-                            STATUS_BADGE[acc.status]
-                          }`}
-                        >
-                          {STATUS_OPTIONS.map((st) => (
-                            <option key={st} value={st}>
-                              {st.replace(/_/g, ' ')}
-                            </option>
-                          ))}
-                        </select>
+                          options={STATUS_OPTIONS.map((st) => ({
+                            value: st,
+                            label: st.replace(/_/g, ' '),
+                          }))}
+                        />
                       </td>
 
                       <td className="px-5 py-3.5 text-xs">

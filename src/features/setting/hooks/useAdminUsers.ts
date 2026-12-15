@@ -10,6 +10,7 @@ import type {
   AuthRegisterRequest,
 } from '@/services/auth/type';
 import { roleApi, type RoleResponse } from '@/services/role';
+import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
 
 export function useAdminUsers() {
@@ -92,10 +93,12 @@ export function useAdminUsers() {
       setAccounts((prev) =>
         prev.map((item) => (item.id === accountId ? updated : item))
       );
+      toast.success('Account updated', 'Changes saved.');
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Failed to update account.'
-      );
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to update account.';
+      setError(message);
+      toast.error('Update failed', message);
     } finally {
       setUpdatingId(null);
     }
@@ -121,11 +124,13 @@ export function useAdminUsers() {
     try {
       const created = await authApi.register(payload);
       setAccounts((prev) => [created, ...prev]);
+      toast.success('Account created', created.email ?? 'Account provisioned.');
       return true;
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Failed to create account.'
-      );
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to create account.';
+      setError(message);
+      toast.error('Create failed', message);
       return false;
     } finally {
       setUpdatingId(null);

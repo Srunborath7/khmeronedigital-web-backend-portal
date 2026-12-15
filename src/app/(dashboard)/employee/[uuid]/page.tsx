@@ -9,6 +9,7 @@ import {
   type EmployeeResponse,
   type EmployeeUpdateRequest,
 } from '@/services/employee';
+import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
 
 function EmployeeDetailContent() {
@@ -21,7 +22,6 @@ function EmployeeDetailContent() {
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedNotice, setSavedNotice] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -46,13 +46,15 @@ function EmployeeDetailContent() {
   async function handleUpdate(payload: EmployeeUpdateRequest) {
     setSubmitting(true);
     setError(null);
-    setSavedNotice(false);
     try {
       const res = await employeeApi.update(employeeId, payload);
       if (res.data) setEmployee(res.data);
-      setSavedNotice(true);
+      toast.success('Employee updated', 'Changes saved successfully.');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to update employee.');
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to update employee.';
+      setError(message);
+      toast.error('Update failed', message);
     } finally {
       setSubmitting(false);
     }
@@ -63,10 +65,14 @@ function EmployeeDetailContent() {
     setError(null);
     try {
       await employeeApi.remove(employeeId);
+      toast.success('Employee deleted', 'The employee record was removed.');
       router.push('/employee');
       router.refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to delete employee.');
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to delete employee.';
+      setError(message);
+      toast.error('Delete failed', message);
       setDeleting(false);
     }
   }
@@ -104,12 +110,6 @@ function EmployeeDetailContent() {
           </button>
         )}
       </div>
-
-      {savedNotice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-          Employee updated successfully.
-        </div>
-      )}
 
       {loading ? (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35] dark:text-slate-400">

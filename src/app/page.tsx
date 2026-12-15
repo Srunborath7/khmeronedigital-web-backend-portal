@@ -2,19 +2,44 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { decodeJwt, getAccessToken, isExpired } from '@/libs/session';
+import {
+  decodeJwt,
+  getAccessToken,
+  getRefreshToken,
+  isExpired,
+} from '@/libs/session';
+import { refreshAccessToken } from '@/services/http';
 
 export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    const token = getAccessToken();
-    const payload = token ? decodeJwt(token) : null;
-    if (token && payload && !isExpired(payload)) {
-      router.replace('/dashboard');
-    } else {
+    let active = true;
+
+    async function routeUser() {
+      const token = getAccessToken();
+      const payload = token ? decodeJwt(token) : null;
+      if (token && payload && !isExpired(payload)) {
+        router.replace('/dashboard');
+        return;
+      }
+
+      if (getRefreshToken()) {
+        const refreshed = await refreshAccessToken();
+        if (!active) return;
+        if (refreshed) {
+          router.replace('/dashboard');
+          return;
+        }
+      }
+
       router.replace('/login');
     }
+
+    routeUser();
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   return (

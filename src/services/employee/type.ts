@@ -20,6 +20,7 @@ export interface EmployeeCreateRequest {
   hire_date: string;
   department_id?: string | null;
   position_id?: string | null;
+  employee_type_id?: string | null;
   employment_type?: EmploymentType;
   status?: EmployeeStatus;
   address?: string | null;
@@ -36,6 +37,7 @@ export interface EmployeeUpdateRequest {
   hire_date?: string | null;
   department_id?: string | null;
   position_id?: string | null;
+  employee_type_id?: string | null;
   employment_type?: EmploymentType | null;
   status?: EmployeeStatus | null;
   address?: string | null;
@@ -55,6 +57,7 @@ export interface EmployeeResponse {
   hire_date: string;
   department_id: string | null;
   position_id: string | null;
+  employee_type_id: string | null;
   position: string | null;
   employment_type: EmploymentType;
   status: EmployeeStatus;
@@ -71,6 +74,35 @@ export interface EmployeeListParams {
   limit?: number;
   department_id?: string;
   status?: EmployeeStatus;
+}
+
+export interface EmployeeTypeCreateRequest {
+  name: string;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface EmployeeTypeUpdateRequest {
+  name?: string | null;
+  description?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface EmployeeTypeResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  create_by: string | null;
+  company_code: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmployeeTypeListParams {
+  skip?: number;
+  limit?: number;
+  is_active?: boolean;
 }
 
 
@@ -85,6 +117,7 @@ export interface EmployeeUpdateRequest {
   hire_date?: string | null;
   department_id?: string | null;
   position_id?: string | null;
+  employee_type_id?: string | null;
   employment_type?: EmploymentType | null;
   status?: EmployeeStatus | null;
   address?: string | null;
@@ -104,6 +137,7 @@ export interface EmployeeResponse {
   hire_date: string;
   department_id: string | null;
   position_id: string | null;
+  employee_type_id: string | null;
   position: string | null;
   employment_type: EmploymentType;
   status: EmployeeStatus;
@@ -120,4 +154,33 @@ export interface EmployeeListParams {
   limit?: number;
   department_id?: string;
   status?: EmployeeStatus;
+}
+
+export interface EmployeeTypeCreateRequest {
+  name: string;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface EmployeeTypeUpdateRequest {
+  name?: string | null;
+  description?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface EmployeeTypeResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  create_by: string | null;
+  company_code: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmployeeTypeListParams {
+  skip?: number;
+  limit?: number;
+  is_active?: boolean;
 }
