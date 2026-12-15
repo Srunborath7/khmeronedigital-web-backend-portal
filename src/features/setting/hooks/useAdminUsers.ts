@@ -7,6 +7,7 @@ import type {
   AccountStatus,
   AuthAccountResponse,
   AuthAccountUpdateRequest,
+  AuthRegisterRequest,
 } from '@/services/auth/type';
 import { roleApi, type RoleResponse } from '@/services/role';
 import { ApiError } from '@/types/api.types';
@@ -114,6 +115,23 @@ export function useAdminUsers() {
     });
   }
 
+  async function createAccount(payload: AuthRegisterRequest): Promise<boolean> {
+    setUpdatingId('new');
+    setError(null);
+    try {
+      const created = await authApi.register(payload);
+      setAccounts((prev) => [created, ...prev]);
+      return true;
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'Failed to create account.'
+      );
+      return false;
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
   return {
     accounts: filteredAccounts,
     totalCount: accounts.length,
@@ -126,6 +144,7 @@ export function useAdminUsers() {
     setStatusFilter,
     updatingId,
     reload: loadData,
+    createAccount,
     changeRole,
     changeStatus,
   };

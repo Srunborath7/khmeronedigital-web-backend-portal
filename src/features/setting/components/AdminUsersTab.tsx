@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type { AccountRole, AccountStatus } from '@/services/auth/type';
 import { useAdminUsers } from '../hooks/useAdminUsers';
 
@@ -7,7 +9,7 @@ const STATUS_BADGE: Record<AccountStatus, string> = {
   active:
     'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
   inactive:
-    'bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-400',
+    'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-400',
   suspended:
     'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
   pending_verification:
@@ -23,6 +25,7 @@ const STATUS_OPTIONS: AccountStatus[] = [
 ];
 
 export function AdminUsersTab() {
+  const router = useRouter();
   const {
     accounts,
     totalCount,
@@ -63,14 +66,14 @@ export function AdminUsersTab() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by email, username, company code..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | AccountStatus)}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
           >
             <option value="all">All statuses ({totalCount})</option>
             {STATUS_OPTIONS.map((st) => (
@@ -81,14 +84,22 @@ export function AdminUsersTab() {
           </select>
         </div>
 
-        <button
-          type="button"
-          onClick={reload}
-          disabled={loading}
-          className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
-        >
-          {loading ? 'Refreshing...' : 'Refresh'}
-        </button>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={reload}
+            disabled={loading}
+            className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
+          >
+            {loading ? 'Refreshing...' : 'Refresh'}
+          </button>
+          <Link
+            href="/setting/admin-users/new"
+            className="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90"
+          >
+            + Create Account
+          </Link>
+        </div>
       </div>
 
       {error && (
@@ -100,22 +111,23 @@ export function AdminUsersTab() {
       {/* Users Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-zinc-800">
-            <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-zinc-950/60 dark:text-zinc-400">
+          <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-white/[0.08]">
+            <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#080F1F]/60 dark:text-slate-400">
               <tr>
                 <th className="px-5 py-3.5">User</th>
                 <th className="px-5 py-3.5">Company</th>
                 <th className="px-5 py-3.5">Account Role</th>
                 <th className="px-5 py-3.5">Status</th>
                 <th className="px-5 py-3.5">Verified</th>
+                <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-zinc-800/80">
+            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               {loading ? (
                 <tr>
                   <td
-                    colSpan={5}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-zinc-400"
+                    colSpan={6}
+                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
                   >
                     Loading admin users...
                   </td>
@@ -123,8 +135,8 @@ export function AdminUsersTab() {
               ) : accounts.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-zinc-400"
+                    colSpan={6}
+                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
                   >
                     No accounts found matching your filter.
                   </td>
@@ -139,20 +151,21 @@ export function AdminUsersTab() {
                   return (
                     <tr
                       key={acc.id}
-                      className="transition hover:bg-slate-50/70 dark:hover:bg-zinc-800/40"
+                      onClick={() => router.push(`/setting/admin-users/${acc.id}`)}
+                      className="cursor-pointer transition hover:bg-slate-50/70 dark:hover:bg-white/[0.03]"
                     >
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/20">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xs font-semibold text-primary ring-1 ring-primary/20 dark:bg-[#06B6D4]/15 dark:text-[#22D3EE] dark:ring-[#22D3EE]/25">
                             {(acc.username || acc.email || 'U')
                               .slice(0, 2)
                               .toUpperCase()}
                           </span>
                           <div className="min-w-0">
-                            <div className="truncate font-medium text-slate-900 dark:text-white">
+                            <div className="truncate font-medium text-slate-900 dark:text-[#F1F5F9]">
                               {acc.username || acc.email?.split('@')[0] || 'Unnamed User'}
                             </div>
-                            <div className="truncate text-xs text-slate-500 dark:text-zinc-400">
+                            <div className="truncate text-xs text-slate-500 dark:text-slate-400">
                               {acc.email ?? '—'}
                             </div>
                           </div>
@@ -160,12 +173,15 @@ export function AdminUsersTab() {
                       </td>
 
                       <td className="px-5 py-3.5">
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700 dark:bg-zinc-800 dark:text-zinc-300">
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700 dark:bg-white/10 dark:text-slate-300">
                           {acc.company_code ?? 'Platform'}
                         </span>
                       </td>
 
-                      <td className="px-5 py-3.5">
+                      <td
+                        className="px-5 py-3.5"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <select
                           aria-label={`Role for ${acc.email ?? acc.id}`}
                           disabled={isBusy}
@@ -177,7 +193,7 @@ export function AdminUsersTab() {
                             );
                             changeRole(acc.id, nextRole, nextRoleObj?.id ?? acc.role_id);
                           }}
-                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium capitalize text-slate-700 focus:border-indigo-500 focus:outline-none disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium capitalize text-slate-700 focus:border-primary focus:outline-none disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
                         >
                           {ROLE_OPTIONS.map((roleOpt) => (
                             <option key={roleOpt} value={roleOpt}>
@@ -192,7 +208,10 @@ export function AdminUsersTab() {
                         )}
                       </td>
 
-                      <td className="px-5 py-3.5">
+                      <td
+                        className="px-5 py-3.5"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <select
                           aria-label={`Status for ${acc.email ?? acc.id}`}
                           disabled={isBusy}
@@ -227,6 +246,18 @@ export function AdminUsersTab() {
                           />
                           {acc.is_verified ? 'Verified' : 'Unverified'}
                         </span>
+                      </td>
+
+                      <td
+                        className="px-5 py-3.5 text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Link
+                          href={`/setting/admin-users/${acc.id}`}
+                          className="rounded-lg px-2.5 py-1 text-xs font-medium text-primary transition hover:bg-primary/10 dark:text-[#22D3EE] dark:hover:bg-[#22D3EE]/10"
+                        >
+                          Edit →
+                        </Link>
                       </td>
                     </tr>
                   );

@@ -87,4 +87,5 @@ export interface AuthAccountUpdateRequest {
   company_code?: string | null;
   is_active?: boolean | null;
   is_verified?: boolean | null;
+  new_password?: string | null;
 }

@@ -78,6 +78,11 @@ export const authApi = {
     return http.get<AuthAccountResponse[]>(`${AUTH_PREFIX}/accounts`);
   },
 
+  /** Fetch a single account by ID. */
+  getAccount(accountId: string): Promise<AuthAccountResponse> {
+    return http.get<AuthAccountResponse>(`${AUTH_PREFIX}/accounts/${accountId}`);
+  },
+
   /** Update an account's role, status, or active state. */
   updateAccount(
     accountId: string,
