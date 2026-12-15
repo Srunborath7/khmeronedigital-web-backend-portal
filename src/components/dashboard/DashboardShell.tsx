@@ -4,8 +4,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { authApi } from '@/services/auth';
 import { companyApi } from '@/services/organization';
+import { refreshAccessToken } from '@/services/http';
 import {
   clearSession,
+  decodeJwt,
   getAccessToken,
   getRefreshToken,
   getTenantCode,
@@ -76,8 +78,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     window.addEventListener(SESSION_ENDED_EVENT, handleSessionEnded);
 
     async function hydrate() {
-      const token = getAccessToken();
-      const tokenUser = token ? userFromToken(token) : null;
+      let token = getAccessToken();
+      let tokenUser = token ? userFromToken(token) : null;
+
+      if (!tokenUser && getRefreshToken()) {
+        const refreshed = await refreshAccessToken();
+        if (!active) return;
+        if (refreshed) {
+          token = refreshed;
+          tokenUser = userFromToken(refreshed);
+        }
+      }
 
       if (!tokenUser) {
         clearSession();
@@ -117,8 +128,22 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     }
 
     hydrate();
+
+    // Keep session alive while tab is held open by refreshing before access token expires
+    const keepAliveTimer = setInterval(() => {
+      const token = getAccessToken();
+      const payload = token ? decodeJwt(token) : null;
+      const fiveMinutesMs = 5 * 60 * 1000;
+      if (!payload?.exp || payload.exp * 1000 <= Date.now() + fiveMinutesMs) {
+        if (getRefreshToken()) {
+          refreshAccessToken().catch(() => undefined);
+        }
+      }
+    }, 4 * 60 * 1000);
+
     return () => {
       active = false;
+      clearInterval(keepAliveTimer);
       window.removeEventListener(SESSION_ENDED_EVENT, handleSessionEnded);
     };
   }, [router, setCurrentUser, clearTabs]);

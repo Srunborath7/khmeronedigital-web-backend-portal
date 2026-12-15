@@ -3,9 +3,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Select } from '@/components/ui/Select';
 import { authApi } from '@/services/auth';
 import { roleApi, type RoleResponse } from '@/services/role';
 import { useAppStore } from '@/stores/useAppStore';
+import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
 
 const INPUT_CLASS =
@@ -54,10 +56,14 @@ export default function NewAdminUserPage() {
         phone_number: phoneNumber.trim() || null,
         role_id: roleId || null,
       });
+      toast.success('Account created', 'The admin user account is ready.');
       router.push(`/setting/admin-users/${created.id}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to create account.');
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to create account.';
+      setError(message);
+      toast.error('Create failed', message);
     } finally {
       setSubmitting(false);
     }
@@ -84,6 +90,32 @@ export default function NewAdminUserPage() {
         onSubmit={handleSubmit}
         className="space-y-6 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]"
       >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-white/[0.08]">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+              Account Details
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Fields marked with * are required.
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/setting/admin-users"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
+            >
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:opacity-60"
+            >
+              {submitting ? 'Creating...' : 'Create Account'}
+            </button>
+          </div>
+        </div>
+
         {error && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
             {error}
@@ -137,18 +169,16 @@ export default function NewAdminUserPage() {
             <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Role
             </label>
-            <select
+            <Select
+              ariaLabel="Role"
               value={roleId}
-              onChange={(e) => setRoleId(e.target.value)}
-              className={INPUT_CLASS}
-            >
-              <option value="">Default role (user)</option>
-              {roles.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
+              onChange={setRoleId}
+              placeholder="Default role (user)"
+              options={[
+                { value: '', label: 'Default role (user)' },
+                ...roles.map((r) => ({ value: r.id, label: r.name })),
+              ]}
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -176,22 +206,6 @@ export default function NewAdminUserPage() {
               className={INPUT_CLASS}
             />
           </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4 dark:border-white/[0.08]">
-          <Link
-            href="/setting/admin-users"
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-          >
-            Cancel
-          </Link>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:opacity-60"
-          >
-            {submitting ? 'Creating...' : 'Create Account'}
-          </button>
         </div>
       </form>
     </div>

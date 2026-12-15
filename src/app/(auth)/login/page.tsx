@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { authApi } from '@/services/auth';
+import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
 import {
   decodeJwt,
@@ -61,14 +62,16 @@ export default function LoginPage() {
       const claims = decodeJwt(tokens.access_token);
       setTenantCode(claims?.company_code ?? claims?.tenant_code ?? null);
 
+      toast.success('Signed in', 'Welcome back to KhmerOneDigital');
       router.push('/dashboard');
       router.refresh();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError('Unable to sign in right now. Please try again.');
-      }
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to sign in right now. Please try again.';
+      setError(message);
+      toast.error('Sign in failed', message);
     } finally {
       setIsSubmitting(false);
     }

@@ -8,6 +8,7 @@ import {
   type EmployeeResponse,
   type EmployeeStatus,
 } from '@/services/employee';
+import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
 
 const STATUS_BADGE: Record<EmployeeStatus, string> = {
@@ -198,12 +199,20 @@ export default function EmployeePage() {
   async function handleBulkDelete() {
     if (selectedIds.size === 0) return;
     setError(null);
+    const count = selectedIds.size;
     try {
       await Promise.all([...selectedIds].map((id) => employeeApi.remove(id)));
       setEmployees((prev) => prev.filter((e) => !selectedIds.has(e.id)));
       setSelectedIds(new Set());
+      toast.success(
+        'Employees deleted',
+        `${count} ${count === 1 ? 'employee' : 'employees'} removed.`
+      );
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to delete selected.');
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to delete selected.';
+      setError(message);
+      toast.error('Bulk delete failed', message);
     }
   }
 

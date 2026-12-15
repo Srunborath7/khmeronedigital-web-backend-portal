@@ -10,6 +10,7 @@ import {
   type CompanyWebsite,
 } from '@/services/organization';
 import { useAppStore } from '@/stores/useAppStore';
+import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
 
 const INPUT_CLASS =
@@ -64,7 +65,6 @@ function OrganizationCompanyContent() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedNotice, setSavedNotice] = useState(false);
 
   const [name, setName] = useState('');
   const [legalName, setLegalName] = useState('');
@@ -147,7 +147,6 @@ function OrganizationCompanyContent() {
 
     setSaving(true);
     setError(null);
-    setSavedNotice(false);
 
     const payload = {
       name: name.trim(),
@@ -177,11 +176,15 @@ function OrganizationCompanyContent() {
           setCurrentUser({ ...latestUser, CompanyName: res.data.name });
         }
       }
-      setSavedNotice(true);
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Failed to save company profile.'
+      toast.success(
+        company ? 'Company profile updated' : 'Company profile created',
+        'Your organization details have been saved.'
       );
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to save company profile.';
+      setError(message);
+      toast.error('Save failed', message);
     } finally {
       setSaving(false);
     }
@@ -282,12 +285,6 @@ function OrganizationCompanyContent() {
         )}
       </div>
 
-      {savedNotice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-          Company profile saved successfully.
-        </div>
-      )}
-
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
           {error}
@@ -333,7 +330,6 @@ function OrganizationCompanyContent() {
                   value={name}
                   onChange={(e) => {
                     setName(e.target.value);
-                    setSavedNotice(false);
                   }}
                   className={INPUT_CLASS}
                 />
@@ -350,7 +346,6 @@ function OrganizationCompanyContent() {
                   value={legalName}
                   onChange={(e) => {
                     setLegalName(e.target.value);
-                    setSavedNotice(false);
                   }}
                   className={INPUT_CLASS}
                 />
@@ -367,7 +362,6 @@ function OrganizationCompanyContent() {
                   value={businessType}
                   onChange={(e) => {
                     setBusinessType(e.target.value);
-                    setSavedNotice(false);
                   }}
                   className={INPUT_CLASS}
                 />
@@ -384,7 +378,6 @@ function OrganizationCompanyContent() {
                   value={industry}
                   onChange={(e) => {
                     setIndustry(e.target.value);
-                    setSavedNotice(false);
                   }}
                   className={INPUT_CLASS}
                 />
@@ -399,7 +392,6 @@ function OrganizationCompanyContent() {
                   value={registrationNo}
                   onChange={(e) => {
                     setRegistrationNo(e.target.value);
-                    setSavedNotice(false);
                   }}
                   className={INPUT_CLASS}
                 />
@@ -414,7 +406,6 @@ function OrganizationCompanyContent() {
                   value={taxId}
                   onChange={(e) => {
                     setTaxId(e.target.value);
-                    setSavedNotice(false);
                   }}
                   className={INPUT_CLASS}
                 />
@@ -437,7 +428,6 @@ function OrganizationCompanyContent() {
                   value={phone}
                   onChange={(e) => {
                     setPhone(e.target.value);
-                    setSavedNotice(false);
                   }}
                   className={INPUT_CLASS}
                 />
@@ -452,7 +442,6 @@ function OrganizationCompanyContent() {
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
-                    setSavedNotice(false);
                   }}
                   className={INPUT_CLASS}
                 />
@@ -467,7 +456,6 @@ function OrganizationCompanyContent() {
                     type="button"
                     onClick={() => {
                       setWebsiteEntries((prev) => [...prev, { key: '', value: '' }]);
-                      setSavedNotice(false);
                     }}
                     className="text-xs font-semibold text-primary transition hover:underline dark:text-[#22D3EE]"
                   >
@@ -489,7 +477,6 @@ function OrganizationCompanyContent() {
                                 i === idx ? { ...item, key: val } : item
                               )
                             );
-                            setSavedNotice(false);
                           }}
                           className="w-36 shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-primary focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
                         />
@@ -503,7 +490,6 @@ function OrganizationCompanyContent() {
                                 i === idx ? { ...item, value: val } : item
                               )
                             );
-                            setSavedNotice(false);
                           }}
                           className={INPUT_CLASS}
                         />
@@ -513,7 +499,6 @@ function OrganizationCompanyContent() {
                             setWebsiteEntries((prev) =>
                               prev.filter((_, i) => i !== idx)
                             );
-                            setSavedNotice(false);
                           }}
                           aria-label="Remove link"
                           className="rounded-lg px-2.5 py-2 text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
@@ -543,7 +528,6 @@ function OrganizationCompanyContent() {
                   value={ownerName}
                   onChange={(e) => {
                     setOwnerName(e.target.value);
-                    setSavedNotice(false);
                   }}
                   className={INPUT_CLASS}
                 />
@@ -558,7 +542,6 @@ function OrganizationCompanyContent() {
                   value={ownerPhone}
                   onChange={(e) => {
                     setOwnerPhone(e.target.value);
-                    setSavedNotice(false);
                   }}
                   className={INPUT_CLASS}
                 />
@@ -573,7 +556,6 @@ function OrganizationCompanyContent() {
                   value={ownerEmail}
                   onChange={(e) => {
                     setOwnerEmail(e.target.value);
-                    setSavedNotice(false);
                   }}
                   className={INPUT_CLASS}
                 />
@@ -589,7 +571,6 @@ function OrganizationCompanyContent() {
                 checked={isActive}
                 onChange={(e) => {
                   setIsActive(e.target.checked);
-                  setSavedNotice(false);
                 }}
                 className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
               />
@@ -602,7 +583,6 @@ function OrganizationCompanyContent() {
                   type="button"
                   onClick={() => {
                     populateForm(company);
-                    setSavedNotice(false);
                     setError(null);
                   }}
                   className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"

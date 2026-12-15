@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { EmployeeForm } from '@/features/employee';
 import { employeeApi, type EmployeeCreateRequest } from '@/services/employee';
+import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
 
 export default function NewEmployeePage() {
@@ -17,6 +18,7 @@ export default function NewEmployeePage() {
     setError(null);
     try {
       const res = await employeeApi.create(payload);
+      toast.success('Employee created', 'The employee record has been added.');
       if (res.data?.id) {
         router.push(`/employee/${res.data.id}`);
       } else {
@@ -24,7 +26,10 @@ export default function NewEmployeePage() {
       }
       router.refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to create employee.');
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to create employee.';
+      setError(message);
+      toast.error('Create failed', message);
     } finally {
       setSubmitting(false);
     }

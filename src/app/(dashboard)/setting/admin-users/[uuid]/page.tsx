@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { Select } from '@/components/ui/Select';
 import {
   authApi,
   type AccountRole,
@@ -10,6 +11,7 @@ import {
   type AuthAccountResponse,
 } from '@/services/auth';
 import { roleApi, type RoleResponse } from '@/services/role';
+import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
 
 const ROLE_OPTIONS: AccountRole[] = ['user', 'admin', 'super_admin'];
@@ -32,7 +34,6 @@ function AdminUserDetailContent() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedNotice, setSavedNotice] = useState(false);
 
   const [username, setUsername] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -80,7 +81,6 @@ function AdminUserDetailContent() {
     if (!account) return;
     setSaving(true);
     setError(null);
-    setSavedNotice(false);
     try {
       const updated = await authApi.updateAccount(account.id, {
         username: username.trim() || null,
@@ -94,9 +94,12 @@ function AdminUserDetailContent() {
       });
       setAccount(updated);
       setNewPassword('');
-      setSavedNotice(true);
+      toast.success('Account updated', 'User details and role saved.');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to update account.');
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to update account.';
+      setError(message);
+      toast.error('Update failed', message);
     } finally {
       setSaving(false);
     }
@@ -153,12 +156,6 @@ function AdminUserDetailContent() {
         </button>
       </div>
 
-      {savedNotice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-          Account updated successfully.
-        </div>
-      )}
-
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
           {error}
@@ -188,7 +185,6 @@ function AdminUserDetailContent() {
               value={username}
               onChange={(e) => {
                 setUsername(e.target.value);
-                setSavedNotice(false);
               }}
               placeholder="sok.dara"
               className={INPUT_CLASS}
@@ -204,7 +200,6 @@ function AdminUserDetailContent() {
               value={phoneNumber}
               onChange={(e) => {
                 setPhoneNumber(e.target.value);
-                setSavedNotice(false);
               }}
               placeholder="+85512345678"
               className={INPUT_CLASS}
@@ -228,61 +223,54 @@ function AdminUserDetailContent() {
             <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Account Role
             </label>
-            <select
+            <Select
+              ariaLabel="Account Role"
               value={role}
-              onChange={(e) => {
-                setRole(e.target.value as AccountRole);
-                setSavedNotice(false);
+              onChange={(val) => {
+                setRole(val as AccountRole);
               }}
-              className={`${INPUT_CLASS} capitalize`}
-            >
-              {ROLE_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt.replace(/_/g, ' ')}
-                </option>
-              ))}
-            </select>
+              capitalize
+              options={ROLE_OPTIONS.map((opt) => ({
+                value: opt,
+                label: opt.replace(/_/g, ' '),
+              }))}
+            />
           </div>
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               RBAC Role
             </label>
-            <select
+            <Select
+              ariaLabel="RBAC Role"
               value={roleId}
-              onChange={(e) => {
-                setRoleId(e.target.value);
-                setSavedNotice(false);
+              onChange={(val) => {
+                setRoleId(val);
               }}
-              className={INPUT_CLASS}
-            >
-              <option value="">None</option>
-              {roles.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
+              placeholder="None"
+              options={[
+                { value: '', label: 'None' },
+                ...roles.map((r) => ({ value: r.id, label: r.name })),
+              ]}
+            />
           </div>
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Status
             </label>
-            <select
+            <Select
+              ariaLabel="Status"
               value={status}
-              onChange={(e) => {
-                setStatus(e.target.value as AccountStatus);
-                setSavedNotice(false);
+              onChange={(val) => {
+                setStatus(val as AccountStatus);
               }}
-              className={`${INPUT_CLASS} capitalize`}
-            >
-              {STATUS_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt.replace(/_/g, ' ')}
-                </option>
-              ))}
-            </select>
+              capitalize
+              options={STATUS_OPTIONS.map((opt) => ({
+                value: opt,
+                label: opt.replace(/_/g, ' '),
+              }))}
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -295,7 +283,6 @@ function AdminUserDetailContent() {
               value={newPassword}
               onChange={(e) => {
                 setNewPassword(e.target.value);
-                setSavedNotice(false);
               }}
               placeholder="Leave blank to keep current password"
               className={INPUT_CLASS}
@@ -309,7 +296,6 @@ function AdminUserDetailContent() {
                 checked={isActive}
                 onChange={(e) => {
                   setIsActive(e.target.checked);
-                  setSavedNotice(false);
                 }}
                 className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
               />
@@ -322,7 +308,6 @@ function AdminUserDetailContent() {
                 checked={isVerified}
                 onChange={(e) => {
                   setIsVerified(e.target.checked);
-                  setSavedNotice(false);
                 }}
                 className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
               />
