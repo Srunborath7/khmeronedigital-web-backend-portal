@@ -3,7 +3,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getTenantCode } from '@/libs/session';
 import { authApi } from '@/services/auth';
 import { roleApi, type RoleResponse } from '@/services/role';
 import { useAppStore } from '@/stores/useAppStore';
@@ -19,7 +18,7 @@ export default function NewAdminUserPage() {
   const [roles, setRoles] = useState<RoleResponse[]>([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const companyCode = currentUser?.CompanyCode ?? getTenantCode() ?? '';
+  const companyCode = currentUser?.CompanyCode ?? '';
   const [username, setUsername] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [roleId, setRoleId] = useState('');

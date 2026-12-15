@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { authApi, type AuthAccountResponse } from '@/services/auth';
+import { positionApi, type PositionResponse } from '@/services/position';
 import type {
   EmployeeCreateRequest,
   EmployeeResponse,
@@ -48,6 +49,7 @@ export function EmployeeForm({
     initialData?.auth_account_id ?? ''
   );
   const [accounts, setAccounts] = useState<AuthAccountResponse[]>([]);
+  const [positions, setPositions] = useState<PositionResponse[]>([]);
   const [firstName, setFirstName] = useState(initialData?.first_name ?? '');
   const [lastName, setLastName] = useState(initialData?.last_name ?? '');
   const [email, setEmail] = useState(initialData?.email ?? '');
@@ -57,7 +59,7 @@ export function EmployeeForm({
   const [hireDate, setHireDate] = useState(
     initialData?.hire_date ?? new Date().toISOString().slice(0, 10)
   );
-  const [position, setPosition] = useState(initialData?.position ?? '');
+  const [positionId, setPositionId] = useState(initialData?.position_id ?? '');
   const [employmentType, setEmploymentType] = useState<EmploymentType>(
     initialData?.employment_type ?? 'full_time'
   );
@@ -77,6 +79,14 @@ export function EmployeeForm({
       .catch(() => {
         // Optional field: ignore if account list is unavailable
       });
+    positionApi
+      .list({ is_active: true })
+      .then((res) => {
+        if (active) setPositions(res.data ?? []);
+      })
+      .catch(() => {
+        // Optional field: ignore if positions list is unavailable
+      });
     return () => {
       active = false;
     };
@@ -93,7 +103,7 @@ export function EmployeeForm({
       gender: gender || null,
       date_of_birth: dateOfBirth || null,
       hire_date: hireDate,
-      position: position.trim() || null,
+      position_id: positionId || null,
       employment_type: employmentType,
       status,
       address: address.trim() || null,
@@ -215,13 +225,18 @@ export function EmployeeForm({
           <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
             Position
           </label>
-          <input
-            type="text"
-            value={position}
-            onChange={(e) => setPosition(e.target.value)}
-            placeholder="Software Engineer"
+          <select
+            value={positionId}
+            onChange={(e) => setPositionId(e.target.value)}
             className={INPUT_CLASS}
-          />
+          >
+            <option value="">Select position</option>
+            {positions.map((pos) => (
+              <option key={pos.id} value={pos.id}>
+                {pos.name}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="space-y-1.5">

@@ -1,0 +1,306 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { NAV_ITEMS, NAV_SECTIONS } from '@/libs/navigation';
+import { NavIcon } from '@/components/dashboard/DashboardIcons';
+
+interface SidebarProps {
+  brandName: string;
+  brandInitial: string;
+  companyCode: string | null | undefined;
+  displayName: string;
+  role: string;
+  initials: string;
+  collapsed: boolean;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+}
+
+export function Sidebar({
+  brandName,
+  brandInitial,
+  companyCode,
+  displayName,
+  role,
+  initials,
+  collapsed,
+  mobileOpen,
+  onCloseMobile,
+}: SidebarProps) {
+  const pathname = usePathname();
+  const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({
+    settings: true,
+    organization: true,
+  });
+
+  function toggleMenu(id: string) {
+    setExpandedMenus((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
+  const sidebarContent = (
+    <div className="relative flex h-full flex-col bg-[#080F1F] text-[#F1F5F9]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.22),transparent_65%),radial-gradient(circle_at_top_right,rgba(34,211,238,0.14),transparent_65%)]"
+      />
+
+      {/* Brand Header */}
+      <div
+        className={`relative z-10 flex h-16 items-center border-b border-white/[0.08] ${
+          collapsed ? 'justify-center px-2' : 'px-4'
+        }`}
+      >
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-3 overflow-hidden"
+          onClick={onCloseMobile}
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary font-semibold text-white shadow-lg shadow-primary/25">
+            {brandInitial}
+          </span>
+          {!collapsed && (
+            <div className="min-w-0">
+              <span className="block truncate text-sm font-semibold tracking-tight text-white">
+                {brandName}
+              </span>
+              <span className="block truncate text-[11px] text-slate-400">
+                {companyCode ? `Tenant · ${companyCode}` : 'Admin Portal'}
+              </span>
+            </div>
+          )}
+        </Link>
+      </div>
+
+      {/* Navigation Sections */}
+      <nav
+        className={`flex-1 space-y-5 py-5 ${
+          collapsed ? 'overflow-visible px-2' : 'overflow-y-auto px-3'
+        }`}
+      >
+        {NAV_SECTIONS.map((section) => {
+          const items = NAV_ITEMS.filter((item) => item.section === section.key);
+          if (items.length === 0) return null;
+
+          return (
+            <div key={section.key} className="space-y-1.5">
+              {!collapsed ? (
+                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  {section.title}
+                </p>
+              ) : (
+                <div className="mx-auto my-1 h-px w-6 bg-slate-800/80" />
+              )}
+              <div className="space-y-1">
+                {items.map((item) => {
+                  const hasChildren = Boolean(item.children?.length);
+                  const isChildActive =
+                    item.children?.some(
+                      (c) => pathname === c.href || pathname.startsWith(`${c.href}/`)
+                    ) ?? false;
+                  const isActive =
+                    item.status === 'active' &&
+                    (pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`) ||
+                      isChildActive);
+                  const isExpanded =
+                    expandedMenus[item.id] ?? (isActive || isChildActive);
+
+                  return (
+                    <div key={item.id} className="group/nav relative space-y-1">
+                      <div className="relative flex items-center gap-1">
+                        {isActive && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute -left-2 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#22D3EE]"
+                          />
+                        )}
+                        <Link
+                          href={item.href}
+                          onClick={onCloseMobile}
+                          title={collapsed ? item.label : undefined}
+                          className={`group flex items-center rounded-xl text-sm font-medium transition ${
+                            collapsed
+                              ? 'mx-auto h-10 w-10 justify-center p-0'
+                              : 'flex-1 justify-between px-3 py-2.5'
+                          } ${
+                            isActive
+                              ? 'bg-primary/20 text-[#F1F5F9] ring-1 ring-inset ring-[#22D3EE]/35'
+                              : 'text-slate-400 hover:bg-[#111C35]/80 hover:text-[#F1F5F9]'
+                          }`}
+                        >
+                          <span className="flex items-center gap-3 overflow-hidden">
+                            <NavIcon
+                              name={item.icon}
+                              className={`h-4 w-4 shrink-0 ${
+                                isActive
+                                  ? 'text-[#22D3EE]'
+                                  : 'text-slate-400 group-hover:text-[#22D3EE]'
+                              }`}
+                            />
+                            {!collapsed && (
+                              <span className="truncate">{item.label}</span>
+                            )}
+                          </span>
+                          {!collapsed && item.badge && (
+                            <span className="ml-2 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-400">
+                              {item.badge}
+                            </span>
+                          )}
+                        </Link>
+
+                        {!collapsed && hasChildren && (
+                          <button
+                            type="button"
+                            onClick={() => toggleMenu(item.id)}
+                            aria-label={`Toggle ${item.label} submenu`}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-900 hover:text-white"
+                          >
+                            <svg
+                              className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                                isExpanded ? 'rotate-90' : ''
+                              }`}
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="m9 18 6-6-6-6" />
+                            </svg>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Collapsed Hover Tooltip */}
+                      {collapsed && !hasChildren && (
+                        <div className="pointer-events-none invisible absolute left-full top-1/2 z-40 ml-2.5 flex -translate-y-1/2 translate-x-1 items-center gap-2 whitespace-nowrap rounded-lg border border-cyan-500/20 bg-[#111C35] px-2.5 py-1.5 text-xs font-medium text-[#F1F5F9] opacity-0 shadow-xl transition-all duration-150 group-hover/nav:visible group-hover/nav:translate-x-0 group-hover/nav:opacity-100">
+                          <span>{item.label}</span>
+                          {item.badge && (
+                            <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-slate-300">
+                              {item.badge}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Collapsed Hover Flyout for Child Links */}
+                      {collapsed && hasChildren && (
+                        <div className="invisible absolute left-full top-0 z-40 ml-2 w-48 translate-x-1 rounded-xl border border-cyan-500/20 bg-[#111C35] p-1.5 opacity-0 shadow-xl transition-all duration-150 group-hover/nav:visible group-hover/nav:translate-x-0 group-hover/nav:opacity-100">
+                          <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            {item.label}
+                          </p>
+                          {item.children!.map((child) => {
+                            const childActive =
+                              pathname === child.href ||
+                              pathname.startsWith(`${child.href}/`);
+                            return (
+                              <Link
+                                key={child.id}
+                                href={child.href}
+                                className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                                  childActive
+                                    ? 'bg-[#2563EB]/25 text-[#22D3EE]'
+                                    : 'text-slate-300 hover:bg-[#080F1F] hover:text-[#F1F5F9]'
+                                }`}
+                              >
+                                <NavIcon name={child.icon} className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">{child.label}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {!collapsed && hasChildren && isExpanded && (
+                        <div className="ml-4 space-y-1 border-l border-slate-800 pl-3">
+                          {item.children!.map((child) => {
+                            const childActive =
+                              pathname === child.href ||
+                              pathname.startsWith(`${child.href}/`);
+                            return (
+                              <Link
+                                key={child.id}
+                                href={child.href}
+                                onClick={onCloseMobile}
+                                className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                                  childActive
+                                    ? 'bg-[#2563EB]/20 text-[#22D3EE]'
+                                    : 'text-slate-400 hover:bg-[#111C35]/80 hover:text-[#F1F5F9]'
+                                }`}
+                              >
+                                <NavIcon
+                                  name={child.icon}
+                                  className={`h-3.5 w-3.5 shrink-0 ${
+                                    childActive
+                                      ? 'text-[#22D3EE]'
+                                      : 'text-slate-500 group-hover:text-[#22D3EE]'
+                                  }`}
+                                />
+                                <span className="truncate">{child.label}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </nav>
+
+      {/* Bottom User Card */}
+      <div className="border-t border-white/[0.06] p-3">
+        <div
+          title={collapsed ? `${displayName} · ${role}` : undefined}
+          className={`flex items-center rounded-xl border border-white/[0.06] bg-[#111C35]/70 ${
+            collapsed ? 'mx-auto h-10 w-10 justify-center p-0' : 'gap-3 p-2.5'
+          }`}
+        >
+          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/20 text-xs font-semibold text-[#22D3EE] ring-1 ring-[#22D3EE]/30">
+            {initials}
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#080F1F] bg-emerald-400"
+            />
+          </div>
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-white">{displayName}</p>
+              <p className="truncate text-[11px] capitalize text-slate-400">{role}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside
+        className={`relative z-40 hidden shrink-0 border-r border-slate-200/80 transition-all duration-200 lg:block dark:border-white/[0.08] ${
+          collapsed ? 'w-[72px]' : 'w-64'
+        }`}
+      >
+        <div className="sticky top-0 h-screen">{sidebarContent}</div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-[#080F1F]/70 backdrop-blur-xs"
+            onClick={onCloseMobile}
+          />
+          <aside className="relative z-10 h-full w-64 shadow-2xl">{sidebarContent}</aside>
+        </div>
+      )}
+    </>
+  );
+}
