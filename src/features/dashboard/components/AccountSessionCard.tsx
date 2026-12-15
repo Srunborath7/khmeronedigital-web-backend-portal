@@ -57,9 +57,9 @@ export function AccountSessionCard({
           </dd>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <dt className="text-slate-500 dark:text-zinc-400">Account ID</dt>
+          <dt className="text-slate-500 dark:text-zinc-400">Last Login</dt>
           <dd className="max-w-[160px] truncate font-mono text-[11px] text-slate-600 dark:text-zinc-400">
-            {profile?.id ?? currentUser?.id ?? '—'}
+            {profile?.last_login_at ?? currentUser?.id ?? '—'}
           </dd>
         </div>
       </dl>

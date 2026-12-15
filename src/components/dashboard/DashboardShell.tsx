@@ -154,6 +154,25 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const brandName = currentUser?.CompanyName || 'KhmerOneDigital';
   const brandInitial = brandName.trim()[0]?.toUpperCase() || 'K';
+
+  useEffect(() => {
+    const routeLabel = ROUTE_LABELS[pathname];
+    const nextTitle = routeLabel ? `${routeLabel} · ${brandName}` : brandName;
+    const applyTitle = () => {
+      if (document.title !== nextTitle) {
+        document.title = nextTitle;
+      }
+    };
+
+    applyTitle();
+    const observer = new MutationObserver(applyTitle);
+    observer.observe(document.head, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
+  }, [brandName, pathname]);
   const displayName =
     currentUser?.name || currentUser?.email?.split('@')[0] || 'Admin User';
   const initials =
