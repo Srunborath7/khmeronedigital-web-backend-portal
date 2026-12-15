@@ -19,6 +19,7 @@ export interface RoleResponse {
   id: string;
   name: string;
   description: string | null;
+  badge_color: string | null;
   is_system: boolean;
   is_active: boolean;
   created_at: string;
@@ -28,6 +29,7 @@ export interface RoleResponse {
 export interface RoleCreateRequest {
   name: string;
   description?: string | null;
+  badge_color?: string | null;
   is_system?: boolean;
   is_active?: boolean;
 }
@@ -35,6 +37,7 @@ export interface RoleCreateRequest {
 export interface RoleUpdateRequest {
   name?: string | null;
   description?: string | null;
+  badge_color?: string | null;
   is_active?: boolean | null;
 }
 
