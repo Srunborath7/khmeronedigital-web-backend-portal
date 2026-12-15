@@ -19,7 +19,7 @@ export interface EmployeeCreateRequest {
   date_of_birth?: string | null;
   hire_date: string;
   department_id?: string | null;
-  position?: string | null;
+  position_id?: string | null;
   employment_type?: EmploymentType;
   status?: EmployeeStatus;
   address?: string | null;
@@ -35,7 +35,7 @@ export interface EmployeeUpdateRequest {
   date_of_birth?: string | null;
   hire_date?: string | null;
   department_id?: string | null;
-  position?: string | null;
+  position_id?: string | null;
   employment_type?: EmploymentType | null;
   status?: EmployeeStatus | null;
   address?: string | null;
@@ -54,6 +54,7 @@ export interface EmployeeResponse {
   date_of_birth: string | null;
   hire_date: string;
   department_id: string | null;
+  position_id: string | null;
   position: string | null;
   employment_type: EmploymentType;
   status: EmployeeStatus;
@@ -83,7 +84,7 @@ export interface EmployeeUpdateRequest {
   date_of_birth?: string | null;
   hire_date?: string | null;
   department_id?: string | null;
-  position?: string | null;
+  position_id?: string | null;
   employment_type?: EmploymentType | null;
   status?: EmployeeStatus | null;
   address?: string | null;
@@ -102,6 +103,7 @@ export interface EmployeeResponse {
   date_of_birth: string | null;
   hire_date: string;
   department_id: string | null;
+  position_id: string | null;
   position: string | null;
   employment_type: EmploymentType;
   status: EmployeeStatus;
