@@ -34,7 +34,7 @@ const ATTENDANCE_MODULES = [
 
 export default function AttendancePage() {
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="space-y-6">
       <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
         <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
           Attendance
