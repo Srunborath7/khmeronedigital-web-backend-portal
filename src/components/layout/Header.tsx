@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { NAV_ITEMS, ROUTE_LABELS } from '@/libs/navigation';
@@ -61,6 +61,13 @@ export function Header({
   const [pageQuery, setPageQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
+
+  const isMac = useSyncExternalStore(
+    () => () => {},
+    () => /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent),
+    () => true
+  );
+  const shortcutLabel = isMac ? '⌘K' : 'Ctrl+K';
 
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -202,10 +209,12 @@ export function Header({
                   }
                 }}
                 placeholder="Search pages..."
-                className="h-9 w-48 rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-11 text-xs text-slate-800 placeholder:text-slate-400 transition focus:w-64 focus:border-primary focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#111C35] dark:text-[#F1F5F9] dark:placeholder:text-slate-400 dark:focus:border-[#22D3EE]/50 dark:focus:bg-[#111C35]"
+                className={`h-9 w-48 rounded-xl border border-slate-200 bg-slate-50 pl-8 text-xs text-slate-800 placeholder:text-slate-400 transition focus:w-64 focus:border-primary focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#111C35] dark:text-[#F1F5F9] dark:placeholder:text-slate-400 dark:focus:border-[#22D3EE]/50 dark:focus:bg-[#111C35] ${
+                  isMac ? 'pr-11' : 'pr-16'
+                }`}
               />
               <kbd className="pointer-events-none absolute right-2 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-400 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-slate-400">
-                ⌘K
+                {shortcutLabel}
               </kbd>
             </div>
 

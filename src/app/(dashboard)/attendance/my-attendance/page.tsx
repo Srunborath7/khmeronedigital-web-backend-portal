@@ -214,7 +214,7 @@ export default function MyCheckInPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
