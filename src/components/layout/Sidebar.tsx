@@ -30,10 +30,7 @@ export function Sidebar({
   onCloseMobile,
 }: SidebarProps) {
   const pathname = usePathname();
-  const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({
-    settings: true,
-    organization: true,
-  });
+  const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({});
 
   function toggleMenu(id: string) {
     setExpandedMenus((prev) => ({ ...prev, [id]: !prev[id] }));

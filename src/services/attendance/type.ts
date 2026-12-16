@@ -1,0 +1,218 @@
+export type AttendanceStatus =
+  | 'present'
+  | 'late'
+  | 'absent'
+  | 'half_day'
+  | 'on_leave'
+  | 'holiday';
+
+export type CheckInSource = 'web' | 'mobile' | 'biometric' | 'manual';
+
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+export interface WorkScheduleSummary {
+  id: string;
+  code: string;
+  name: string;
+  start_time: string;
+  end_time: string;
+  working_days: string[];
+}
+
+export interface WorkScheduleResponse {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  start_time: string;
+  end_time: string;
+  break_start_time: string | null;
+  break_end_time: string | null;
+  break_minutes: number;
+  grace_late_minutes: number;
+  early_leave_minutes: number;
+  working_days: Weekday[];
+  timezone: string;
+  is_default: boolean;
+  is_flexible: boolean;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WorkScheduleCreateRequest {
+  name: string;
+  description?: string | null;
+  start_time: string;
+  end_time: string;
+  break_start_time?: string | null;
+  break_end_time?: string | null;
+  break_minutes?: number;
+  grace_late_minutes?: number;
+  early_leave_minutes?: number;
+  working_days?: Weekday[];
+  timezone?: string;
+  is_default?: boolean;
+  is_flexible?: boolean;
+  is_active?: boolean;
+}
+
+export interface WorkScheduleUpdateRequest {
+  name?: string;
+  description?: string | null;
+  start_time?: string;
+  end_time?: string;
+  break_start_time?: string | null;
+  break_end_time?: string | null;
+  break_minutes?: number;
+  grace_late_minutes?: number;
+  early_leave_minutes?: number;
+  working_days?: Weekday[];
+  timezone?: string;
+  is_default?: boolean;
+  is_flexible?: boolean;
+  is_active?: boolean;
+}
+
+export interface WorkScheduleListParams {
+  skip?: number;
+  limit?: number;
+  is_active?: boolean;
+}
+
+export interface EmployeeWorkScheduleResponse {
+  id: string;
+  employee_id: string;
+  work_schedule_id: string;
+  effective_from: string;
+  effective_to: string | null;
+  notes: string | null;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+  work_schedule?: WorkScheduleSummary | null;
+}
+
+export interface EmployeeWorkScheduleCreateRequest {
+  employee_id: string;
+  work_schedule_id: string;
+  effective_from: string;
+  effective_to?: string | null;
+  notes?: string | null;
+  is_active?: boolean;
+}
+
+export interface EmployeeWorkScheduleUpdateRequest {
+  work_schedule_id?: string;
+  effective_from?: string;
+  effective_to?: string | null;
+  notes?: string | null;
+  is_active?: boolean;
+}
+
+export interface EmployeeWorkScheduleListParams {
+  skip?: number;
+  limit?: number;
+  employee_id?: string;
+  work_schedule_id?: string;
+  is_active?: boolean;
+}
+
+export interface AttendanceResponse {
+  id: string;
+  employee_id: string;
+  work_schedule_id: string | null;
+  attendance_date: string;
+  check_in_at: string | null;
+  check_out_at: string | null;
+  check_in_source: CheckInSource;
+  check_out_source: CheckInSource | null;
+  check_in_latitude: number | null;
+  check_in_longitude: number | null;
+  check_out_latitude: number | null;
+  check_out_longitude: number | null;
+  check_in_note: string | null;
+  check_out_note: string | null;
+  status: AttendanceStatus;
+  late_minutes: number;
+  early_leave_minutes: number;
+  worked_minutes: number;
+  overtime_minutes: number;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+  work_schedule?: WorkScheduleSummary | null;
+}
+
+export interface AttendanceCheckInRequest {
+  employee_id: string;
+  attendance_date?: string | null;
+  check_in_at?: string | null;
+  source?: CheckInSource;
+  latitude?: number | null;
+  longitude?: number | null;
+  note?: string | null;
+}
+
+export interface AttendanceCheckOutRequest {
+  employee_id: string;
+  attendance_date?: string | null;
+  check_out_at?: string | null;
+  source?: CheckInSource;
+  latitude?: number | null;
+  longitude?: number | null;
+  note?: string | null;
+}
+
+export type MyAttendanceCheckInRequest = Omit<AttendanceCheckInRequest, 'employee_id'>;
+
+export type MyAttendanceCheckOutRequest = Omit<AttendanceCheckOutRequest, 'employee_id'>;
+
+export interface AttendanceCreateRequest {
+  employee_id: string;
+  work_schedule_id?: string | null;
+  attendance_date: string;
+  check_in_at?: string | null;
+  check_out_at?: string | null;
+  check_in_source?: CheckInSource;
+  check_out_source?: CheckInSource | null;
+  check_in_note?: string | null;
+  check_out_note?: string | null;
+  status?: AttendanceStatus;
+  late_minutes?: number;
+  early_leave_minutes?: number;
+  worked_minutes?: number;
+  overtime_minutes?: number;
+}
+
+export interface AttendanceUpdateRequest {
+  work_schedule_id?: string | null;
+  check_in_at?: string | null;
+  check_out_at?: string | null;
+  check_in_source?: CheckInSource | null;
+  check_out_source?: CheckInSource | null;
+  check_in_note?: string | null;
+  check_out_note?: string | null;
+  status?: AttendanceStatus;
+  late_minutes?: number;
+  early_leave_minutes?: number;
+  worked_minutes?: number;
+  overtime_minutes?: number;
+  is_active?: boolean;
+}
+
+export interface AttendanceListParams {
+  skip?: number;
+  limit?: number;
+  employee_id?: string;
+  status?: AttendanceStatus;
+  date_from?: string;
+  date_to?: string;
+  is_active?: boolean;
+}
