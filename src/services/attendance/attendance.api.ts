@@ -1,0 +1,208 @@
+import { http } from '@/services/http';
+import type { ApiResponse } from '@/types/api.types';
+import type {
+  AttendanceCheckInRequest,
+  AttendanceCheckOutRequest,
+  AttendanceCreateRequest,
+  AttendanceListParams,
+  AttendanceResponse,
+  AttendanceUpdateRequest,
+  MyAttendanceCheckInRequest,
+  MyAttendanceCheckOutRequest,
+  EmployeeWorkScheduleCreateRequest,
+  EmployeeWorkScheduleListParams,
+  EmployeeWorkScheduleResponse,
+  EmployeeWorkScheduleUpdateRequest,
+  WorkScheduleCreateRequest,
+  WorkScheduleListParams,
+  WorkScheduleResponse,
+  WorkScheduleUpdateRequest,
+} from './type';
+
+const ATTENDANCE_BASE_URL = (
+  process.env.NEXT_PUBLIC_ATTENDANCE_API_BASE_URL ?? 'http://localhost:8013'
+).replace(/\/+$/, '');
+
+const ATTENDANCE_PREFIX = ATTENDANCE_BASE_URL
+  ? `${ATTENDANCE_BASE_URL}/api/v1/attendances`
+  : '/api/v1/attendances';
+
+const WORK_SCHEDULE_PREFIX = ATTENDANCE_BASE_URL
+  ? `${ATTENDANCE_BASE_URL}/api/v1/work-schedules`
+  : '/api/v1/work-schedules';
+
+const EMPLOYEE_SCHEDULE_PREFIX = ATTENDANCE_BASE_URL
+  ? `${ATTENDANCE_BASE_URL}/api/v1/employee-work-schedules`
+  : '/api/v1/employee-work-schedules';
+
+function buildQuery(params?: Record<string, string | number | boolean | undefined>): string {
+  if (!params) return '';
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') {
+      searchParams.set(key, String(value));
+    }
+  }
+  const query = searchParams.toString();
+  return query ? `?${query}` : '';
+}
+
+export const attendanceApi = {
+  /** List attendance records with optional filters. */
+  list(params?: AttendanceListParams): Promise<ApiResponse<AttendanceResponse[]>> {
+    return http.get<ApiResponse<AttendanceResponse[]>>(
+      `${ATTENDANCE_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  /** Fetch a single attendance record by ID. */
+  getById(attendanceId: string): Promise<ApiResponse<AttendanceResponse>> {
+    return http.get<ApiResponse<AttendanceResponse>>(`${ATTENDANCE_PREFIX}/${attendanceId}`);
+  },
+
+  /** Record employee check-in. */
+  checkIn(payload: AttendanceCheckInRequest): Promise<ApiResponse<AttendanceResponse>> {
+    return http.post<ApiResponse<AttendanceResponse>>(`${ATTENDANCE_PREFIX}/check-in`, payload);
+  },
+
+  /** Record employee check-out. */
+  checkOut(payload: AttendanceCheckOutRequest): Promise<ApiResponse<AttendanceResponse>> {
+    return http.post<ApiResponse<AttendanceResponse>>(`${ATTENDANCE_PREFIX}/check-out`, payload);
+  },
+
+  /** Manually create an attendance record. */
+  create(payload: AttendanceCreateRequest): Promise<ApiResponse<AttendanceResponse>> {
+    return http.post<ApiResponse<AttendanceResponse>>(ATTENDANCE_PREFIX, payload);
+  },
+
+  /** Partially update an attendance record. */
+  update(
+    attendanceId: string,
+    payload: AttendanceUpdateRequest
+  ): Promise<ApiResponse<AttendanceResponse>> {
+    return http.patch<ApiResponse<AttendanceResponse>>(
+      `${ATTENDANCE_PREFIX}/${attendanceId}`,
+      payload
+    );
+  },
+
+  /** Soft-delete an attendance record. */
+  remove(attendanceId: string): Promise<void> {
+    return http.delete<void>(`${ATTENDANCE_PREFIX}/${attendanceId}`);
+  },
+
+  /** List the authenticated user's own attendance records. */
+  myList(params?: Omit<AttendanceListParams, 'employee_id'>): Promise<ApiResponse<AttendanceResponse[]>> {
+    return http.get<ApiResponse<AttendanceResponse[]>>(
+      `${ATTENDANCE_PREFIX}/me${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  /** Self-service check-in for the authenticated user. */
+  myCheckIn(payload: MyAttendanceCheckInRequest): Promise<ApiResponse<AttendanceResponse>> {
+    return http.post<ApiResponse<AttendanceResponse>>(
+      `${ATTENDANCE_PREFIX}/me/check-in`,
+      payload
+    );
+  },
+
+  /** Self-service check-out for the authenticated user. */
+  myCheckOut(payload: MyAttendanceCheckOutRequest): Promise<ApiResponse<AttendanceResponse>> {
+    return http.post<ApiResponse<AttendanceResponse>>(
+      `${ATTENDANCE_PREFIX}/me/check-out`,
+      payload
+    );
+  },
+};
+
+export const workScheduleApi = {
+  /** List work schedules. */
+  list(params?: WorkScheduleListParams): Promise<ApiResponse<WorkScheduleResponse[]>> {
+    return http.get<ApiResponse<WorkScheduleResponse[]>>(
+      `${WORK_SCHEDULE_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  /** Fetch a single work schedule by ID. */
+  getById(scheduleId: string): Promise<ApiResponse<WorkScheduleResponse>> {
+    return http.get<ApiResponse<WorkScheduleResponse>>(`${WORK_SCHEDULE_PREFIX}/${scheduleId}`);
+  },
+
+  /** Create a new work schedule. */
+  create(payload: WorkScheduleCreateRequest): Promise<ApiResponse<WorkScheduleResponse>> {
+    return http.post<ApiResponse<WorkScheduleResponse>>(WORK_SCHEDULE_PREFIX, payload);
+  },
+
+  /** Partially update a work schedule. */
+  update(
+    scheduleId: string,
+    payload: WorkScheduleUpdateRequest
+  ): Promise<ApiResponse<WorkScheduleResponse>> {
+    return http.patch<ApiResponse<WorkScheduleResponse>>(
+      `${WORK_SCHEDULE_PREFIX}/${scheduleId}`,
+      payload
+    );
+  },
+
+  /** Soft-delete a work schedule. */
+  remove(scheduleId: string): Promise<void> {
+    return http.delete<void>(`${WORK_SCHEDULE_PREFIX}/${scheduleId}`);
+  },
+};
+
+export const employeeWorkScheduleApi = {
+  /** List employee work schedule assignments. */
+  list(
+    params?: EmployeeWorkScheduleListParams
+  ): Promise<ApiResponse<EmployeeWorkScheduleResponse[]>> {
+    return http.get<ApiResponse<EmployeeWorkScheduleResponse[]>>(
+      `${EMPLOYEE_SCHEDULE_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  /** Fetch the active schedule assignment for an employee on a target date. */
+  getActive(
+    employeeId: string,
+    targetDate?: string
+  ): Promise<ApiResponse<EmployeeWorkScheduleResponse>> {
+    return http.get<ApiResponse<EmployeeWorkScheduleResponse>>(
+      `${EMPLOYEE_SCHEDULE_PREFIX}/active${buildQuery({
+        employee_id: employeeId,
+        target_date: targetDate,
+      })}`
+    );
+  },
+
+  /** Fetch a single assignment by ID. */
+  getById(assignmentId: string): Promise<ApiResponse<EmployeeWorkScheduleResponse>> {
+    return http.get<ApiResponse<EmployeeWorkScheduleResponse>>(
+      `${EMPLOYEE_SCHEDULE_PREFIX}/${assignmentId}`
+    );
+  },
+
+  /** Assign a work schedule to an employee. */
+  create(
+    payload: EmployeeWorkScheduleCreateRequest
+  ): Promise<ApiResponse<EmployeeWorkScheduleResponse>> {
+    return http.post<ApiResponse<EmployeeWorkScheduleResponse>>(
+      EMPLOYEE_SCHEDULE_PREFIX,
+      payload
+    );
+  },
+
+  /** Partially update an employee work schedule assignment. */
+  update(
+    assignmentId: string,
+    payload: EmployeeWorkScheduleUpdateRequest
+  ): Promise<ApiResponse<EmployeeWorkScheduleResponse>> {
+    return http.patch<ApiResponse<EmployeeWorkScheduleResponse>>(
+      `${EMPLOYEE_SCHEDULE_PREFIX}/${assignmentId}`,
+      payload
+    );
+  },
+
+  /** Soft-delete an assignment. */
+  remove(assignmentId: string): Promise<void> {
+    return http.delete<void>(`${EMPLOYEE_SCHEDULE_PREFIX}/${assignmentId}`);
+  },
+};

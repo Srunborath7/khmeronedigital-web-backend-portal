@@ -4,7 +4,8 @@ export type NavIconKey =
   | "shield"
   | "building"
   | "activity"
-  | "settings";
+  | "settings"
+  | "clock";
 
 export type ModuleStatus = "active" | "coming_soon";
 
@@ -50,6 +51,42 @@ export const NAV_ITEMS: NavItemConfig[] = [
     section: "workspace",
     status: "active",
     requiredPermission: "employee.read",
+  },
+  {
+    id: "attendance",
+    label: "Attendance",
+    href: "/attendance",
+    description: "Track daily check-ins, check-outs, work schedules, and attendance logs.",
+    icon: "clock",
+    section: "workspace",
+    status: "active",
+    requiredPermission: "attendances.read",
+    children: [
+      {
+        id: "attendance-my",
+        label: "My Attendance",
+        href: "/attendance/my-attendance",
+        icon: "clock",
+      },
+      {
+        id: "attendance-logs",
+        label: "Attendance Logs",
+        href: "/attendance/logs",
+        icon: "clock",
+      },
+      {
+        id: "attendance-work-schedules",
+        label: "Work Schedules",
+        href: "/attendance/work-schedules",
+        icon: "activity",
+      },
+      {
+        id: "attendance-employee-schedules",
+        label: "Employee Schedules",
+        href: "/attendance/employee-schedules",
+        icon: "users",
+      },
+    ],
   },
   {
     id: "users",
@@ -143,6 +180,11 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/employee": "Employees",
   "/employee/new": "New Employee",
+  "/attendance": "Attendance",
+  "/attendance/my-attendance": "My Attendance",
+  "/attendance/logs": "Attendance Logs",
+  "/attendance/work-schedules": "Work Schedules",
+  "/attendance/employee-schedules": "Employee Schedules",
   "/users": "Team & Users",
   "/roles": "Roles & Permissions",
   "/company": "Company Profile",
