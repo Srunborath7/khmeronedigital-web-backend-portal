@@ -22,6 +22,13 @@ import type {
   HolidayCalendarResponse,
   HolidayCalendarUpdateRequest,
   HolidayPresetItem,
+  EventCreateRequest,
+  EventListParams,
+  EventResponse,
+  EventTypeCreateRequest,
+  EventTypeResponse,
+  EventTypeUpdateRequest,
+  EventUpdateRequest,
 } from './type';
 
 const ATTENDANCE_BASE_URL = (
@@ -43,6 +50,14 @@ const EMPLOYEE_SCHEDULE_PREFIX = ATTENDANCE_BASE_URL
 const HOLIDAY_CALENDAR_PREFIX = ATTENDANCE_BASE_URL
   ? `${ATTENDANCE_BASE_URL}/api/v1/holiday-calendars`
   : '/api/v1/holiday-calendars';
+
+const EVENT_PREFIX = ATTENDANCE_BASE_URL
+  ? `${ATTENDANCE_BASE_URL}/api/v1/events`
+  : '/api/v1/events';
+
+const EVENT_TYPE_PREFIX = ATTENDANCE_BASE_URL
+  ? `${ATTENDANCE_BASE_URL}/api/v1/event-types`
+  : '/api/v1/event-types';
 
 function buildQuery(params?: Record<string, string | number | boolean | undefined>): string {
   if (!params) return '';
@@ -282,5 +297,58 @@ export const holidayCalendarApi = {
     return http.post<ApiResponse<HolidayCalendarResponse[]>>(
       `${HOLIDAY_CALENDAR_PREFIX}/import-khmer${buildQuery({ year })}`
     );
+  },
+};
+
+export const eventTypeApi = {
+  list(params?: { skip?: number; limit?: number; is_active?: boolean }): Promise<ApiResponse<EventTypeResponse[]>> {
+    return http.get<ApiResponse<EventTypeResponse[]>>(
+      `${EVENT_TYPE_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  create(payload: EventTypeCreateRequest): Promise<ApiResponse<EventTypeResponse>> {
+    return http.post<ApiResponse<EventTypeResponse>>(EVENT_TYPE_PREFIX, payload);
+  },
+
+  update(
+    eventTypeId: string,
+    payload: EventTypeUpdateRequest
+  ): Promise<ApiResponse<EventTypeResponse>> {
+    return http.patch<ApiResponse<EventTypeResponse>>(
+      `${EVENT_TYPE_PREFIX}/${eventTypeId}`,
+      payload
+    );
+  },
+
+  remove(eventTypeId: string): Promise<void> {
+    return http.delete<void>(`${EVENT_TYPE_PREFIX}/${eventTypeId}`);
+  },
+};
+
+export const eventApi = {
+  list(params?: EventListParams): Promise<ApiResponse<EventResponse[]>> {
+    return http.get<ApiResponse<EventResponse[]>>(
+      `${EVENT_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getById(eventId: string): Promise<ApiResponse<EventResponse>> {
+    return http.get<ApiResponse<EventResponse>>(`${EVENT_PREFIX}/${eventId}`);
+  },
+
+  create(payload: EventCreateRequest): Promise<ApiResponse<EventResponse>> {
+    return http.post<ApiResponse<EventResponse>>(EVENT_PREFIX, payload);
+  },
+
+  update(
+    eventId: string,
+    payload: EventUpdateRequest
+  ): Promise<ApiResponse<EventResponse>> {
+    return http.patch<ApiResponse<EventResponse>>(`${EVENT_PREFIX}/${eventId}`, payload);
+  },
+
+  remove(eventId: string): Promise<void> {
+    return http.delete<void>(`${EVENT_PREFIX}/${eventId}`);
   },
 };

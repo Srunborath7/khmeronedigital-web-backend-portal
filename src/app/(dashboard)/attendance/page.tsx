@@ -37,6 +37,13 @@ const ATTENDANCE_MODULES = [
     href: '/attendance/holidays',
     icon: 'clock' as const,
   },
+  {
+    title: 'Events',
+    description:
+      'Schedule company meetings, trainings, and team events with custom event types.',
+    href: '/attendance/events',
+    icon: 'activity' as const,
+  },
 ];
 
 export default function AttendancePage() {
