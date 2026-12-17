@@ -204,7 +204,12 @@ export function Sidebar({
                                 }`}
                               >
                                 <NavIcon name={child.icon} className="h-3.5 w-3.5 shrink-0" />
-                                <span className="truncate">{child.label}</span>
+                                <span className="flex-1 truncate">{child.label}</span>
+                                {child.badge && (
+                                  <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-500 dark:bg-white/[0.06] dark:text-slate-400">
+                                    {child.badge}
+                                  </span>
+                                )}
                               </Link>
                             );
                           })}
@@ -236,7 +241,12 @@ export function Sidebar({
                                       : 'text-slate-400 group-hover:text-primary dark:text-slate-500 dark:group-hover:text-[#22D3EE]'
                                   }`}
                                 />
-                                <span className="truncate">{child.label}</span>
+                                <span className="flex-1 truncate">{child.label}</span>
+                                {child.badge && (
+                                  <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-white/[0.06] dark:text-slate-400">
+                                    {child.badge}
+                                  </span>
+                                )}
                               </Link>
                             );
                           })}

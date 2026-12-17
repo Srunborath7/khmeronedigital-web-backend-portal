@@ -92,7 +92,7 @@ export function Header({
             href: child.href,
             description: `Go to ${child.label}`,
             icon: child.icon,
-            status: 'active',
+            status: child.status ?? 'active',
           });
         }
       }

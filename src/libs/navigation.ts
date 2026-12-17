@@ -14,6 +14,8 @@ export interface NavChildItem {
   label: string;
   href: string;
   icon: NavIconKey;
+  status?: ModuleStatus;
+  badge?: string;
 }
 
 export interface NavItemConfig {
@@ -69,32 +71,75 @@ export const NAV_ITEMS: NavItemConfig[] = [
         icon: "clock",
       },
       {
+        id: "attendance-public-holidays",
+        label: "Public Holidays",
+        href: "/attendance/public-holidays",
+        icon: "clock",
+      },
+      {
+        id: "attendance-leaves",
+        label: "Leave Requests",
+        href: "/attendance/leaves",
+        icon: "clock",
+        status: "coming_soon",
+        badge: "Soon",
+      },
+      {
+        id: "attendance-overtime",
+        label: "Overtime Requests",
+        href: "/attendance/overtime",
+        icon: "clock",
+        status: "coming_soon",
+        badge: "Soon",
+      },
+      {
+        id: "attendance-corrections",
+        label: "Attendance Corrections",
+        href: "/attendance/corrections",
+        icon: "activity",
+        status: "coming_soon",
+        badge: "Soon",
+      },
+      {
+        id: "attendance-reports",
+        label: "Monthly Reports",
+        href: "/attendance/reports",
+        icon: "activity",
+        status: "coming_soon",
+        badge: "Soon",
+      },
+      {
         id: "attendance-logs",
         label: "Attendance Logs",
         href: "/attendance/logs",
         icon: "clock",
       },
       {
-        id: "attendance-work-schedules",
-        label: "Work Schedules",
-        href: "/attendance/work-schedules",
-        icon: "activity",
+        id: "attendance-settings",
+        label: "Attendance Settings",
+        href: "/attendance/settings",
+        icon: "settings",
       },
+    ],
+  },
+  {
+    id: "calendar-events",
+    label: "Calendar & Events",
+    href: "/attendance/holidays",
+    description: "Khmer lunar holiday calendar, public holidays, and company events.",
+    icon: "activity",
+    section: "workspace",
+    status: "active",
+    children: [
       {
-        id: "attendance-employee-schedules",
-        label: "Employee Schedules",
-        href: "/attendance/employee-schedules",
-        icon: "users",
-      },
-      {
-        id: "attendance-holidays",
-        label: "Holidays",
+        id: "calendar-holidays",
+        label: "Holiday Calendar",
         href: "/attendance/holidays",
         icon: "clock",
       },
       {
-        id: "attendance-events",
-        label: "Events",
+        id: "calendar-events-list",
+        label: "Company Events",
         href: "/attendance/events",
         icon: "activity",
       },
@@ -198,7 +243,14 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/attendance/work-schedules": "Work Schedules",
   "/attendance/employee-schedules": "Employee Schedules",
   "/attendance/holidays": "Holidays",
+  "/attendance/public-holidays": "Public Holidays",
   "/attendance/events": "Events",
+  "/attendance/leaves": "Leave Requests",
+  "/attendance/overtime": "Overtime Requests",
+  "/attendance/corrections": "Attendance Corrections",
+  "/attendance/reports": "Monthly Reports",
+  "/attendance/locations": "Check-in Locations",
+  "/attendance/settings": "Attendance Settings",
   "/users": "Team & Users",
   "/roles": "Roles & Permissions",
   "/company": "Company Profile",
