@@ -2,9 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Select } from '@/components/ui/Select';
+import { EventFormModal } from '@/features/attendance/components/EventFormModal';
 import { YearHolidayCalendar } from '@/features/attendance/components/YearHolidayCalendar';
 import {
+  eventApi,
+  eventTypeApi,
   holidayCalendarApi,
+  type EventResponse,
+  type EventTypeResponse,
   type HolidayCalendarCreateRequest,
   type HolidayCalendarResponse,
   type HolidayPresetItem,
@@ -42,19 +47,37 @@ const MONTH_OPTIONS = [
   { value: '11', label: 'ធ្នូ · Dec' },
 ];
 
+function getSundayStr(d: Date): string {
+  const utc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  utc.setUTCDate(utc.getUTCDate() - utc.getUTCDay());
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${utc.getUTCFullYear()}-${pad(utc.getUTCMonth() + 1)}-${pad(utc.getUTCDate())}`;
+}
+
 export default function HolidaysPage() {
   const [holidays, setHolidays] = useState<HolidayCalendarResponse[]>([]);
   const [khmerPresets, setKhmerPresets] = useState<HolidayPresetItem[]>([]);
+  const [events, setEvents] = useState<EventResponse[]>([]);
+  const [eventTypes, setEventTypes] = useState<EventTypeResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [dateAction, setDateAction] = useState<{
+    dateStr: string;
+    existing?: HolidayCalendarResponse;
+    preset?: HolidayPresetItem;
+  } | null>(null);
+  const [eventModalDate, setEventModalDate] = useState<string | null>(null);
+  const [editingEvent, setEditingEvent] = useState<EventResponse | null>(null);
+
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | HolidayType>('all');
-  const [viewMode, setViewMode] = useState<'month' | 'year' | 'list'>('year');
+  const [viewMode, setViewMode] = useState<'week' | 'month' | 'year' | 'list'>('year');
   const [khmerCalendar, setKhmerCalendar] = useState(true);
   const [importingKh, setImportingKh] = useState(false);
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
+  const [weekStartDate, setWeekStartDate] = useState(() => getSundayStr(new Date()));
 
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<HolidayCalendarResponse | null>(null);
@@ -72,16 +95,20 @@ export default function HolidaysPage() {
   }>({});
 
   const fetchHolidays = useCallback(async () => {
-    const [res, presetsRes] = await Promise.all([
+    const [res, presetsRes, eventsRes, typesRes] = await Promise.all([
       holidayCalendarApi.list({
         limit: 200,
         holiday_type: typeFilter === 'all' ? undefined : typeFilter,
       }),
       holidayCalendarApi.getKhmerPresets(selectedYear).catch(() => ({ data: [] })),
+      eventApi.list({ limit: 200 }).catch(() => ({ data: [] })),
+      eventTypeApi.list({ limit: 100 }).catch(() => ({ data: [] })),
     ]);
     return {
       holidays: res.data ?? [],
       presets: presetsRes.data ?? [],
+      events: eventsRes.data ?? [],
+      eventTypes: typesRes.data ?? [],
     };
   }, [typeFilter, selectedYear]);
 
@@ -92,6 +119,8 @@ export default function HolidaysPage() {
       const data = await fetchHolidays();
       setHolidays(data.holidays);
       setKhmerPresets(data.presets);
+      setEvents(data.events);
+      setEventTypes(data.eventTypes);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : 'Unable to load holidays.'
@@ -108,6 +137,8 @@ export default function HolidaysPage() {
         if (!active) return;
         setHolidays(data.holidays);
         setKhmerPresets(data.presets);
+        setEvents(data.events);
+        setEventTypes(data.eventTypes);
         setError(null);
       })
       .catch((err) => {
@@ -149,6 +180,16 @@ export default function HolidaysPage() {
       );
     });
   }, [holidays, search, viewMode, selectedYear]);
+
+  function shiftWeek(deltaDays: number) {
+    const [y, m, d] = weekStartDate.split('-').map(Number);
+    const next = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + deltaDays));
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const nextStr = `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
+    setWeekStartDate(nextStr);
+    setSelectedYear(next.getUTCFullYear());
+    setSelectedMonth(next.getUTCMonth());
+  }
 
   function openCreate(prefillDate?: string, preset?: HolidayPresetItem) {
     setEditing(null);
@@ -305,6 +346,39 @@ export default function HolidaysPage() {
             </button>
           </div>
 
+          {viewMode === 'week' && (
+            <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/[0.08] dark:bg-[#080F1F]">
+              <button
+                type="button"
+                onClick={() => shiftWeek(-7)}
+                aria-label="Previous week"
+                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#111C35]"
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const now = new Date();
+                  setWeekStartDate(getSundayStr(now));
+                  setSelectedYear(now.getFullYear());
+                  setSelectedMonth(now.getMonth());
+                }}
+                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-white hover:text-slate-900 dark:text-slate-200 dark:hover:bg-[#111C35]"
+              >
+                This Week
+              </button>
+              <button
+                type="button"
+                onClick={() => shiftWeek(7)}
+                aria-label="Next week"
+                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#111C35]"
+              >
+                →
+              </button>
+            </div>
+          )}
+
           {viewMode === 'month' && (
             <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/[0.08] dark:bg-[#080F1F]">
               <button
@@ -351,6 +425,17 @@ export default function HolidaysPage() {
           )}
 
           <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/[0.08] dark:bg-[#080F1F]">
+            <button
+              type="button"
+              onClick={() => setViewMode('week')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                viewMode === 'week'
+                  ? 'bg-primary text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-[#F1F5F9]'
+              }`}
+            >
+              Week
+            </button>
             <button
               type="button"
               onClick={() => setViewMode('month')}
@@ -615,13 +700,19 @@ export default function HolidaysPage() {
       {viewMode !== 'list' ? (
         <YearHolidayCalendar
           year={selectedYear}
+          viewMode={viewMode}
           selectedMonth={viewMode === 'month' ? selectedMonth : null}
+          weekStartDate={weekStartDate}
           holidays={filteredHolidays}
+          events={events}
           khmerPresets={khmerPresets}
           khmerCalendar={khmerCalendar}
           onSelectDate={(dateStr, existing, preset) => {
-            if (existing) openEdit(existing);
-            else openCreate(dateStr, preset);
+            setDateAction({ dateStr, existing, preset });
+          }}
+          onSelectEvent={(ev) => {
+            setEventModalDate(null);
+            setEditingEvent(ev);
           }}
         />
       ) : (
@@ -717,6 +808,110 @@ export default function HolidaysPage() {
           </table>
         </div>
         </div>
+      )}
+      {/* Date Action Chooser Modal: Add Company Event or Add/Edit Holiday */}
+      {dateAction && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#080F1F]/60 p-4 backdrop-blur-xs"
+          onClick={() => setDateAction(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xl dark:border-cyan-500/20 dark:bg-[#111C35]"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/[0.08]">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                  Select Action
+                </h2>
+                <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                  {dateAction.dateStr}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDateAction(null)}
+                className="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="grid gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const d = dateAction.dateStr;
+                  setDateAction(null);
+                  setEditingEvent(null);
+                  setEventModalDate(d);
+                }}
+                className="flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-left transition hover:border-primary/40 hover:bg-primary/5 dark:border-white/[0.08] dark:bg-[#080F1F]/70 dark:hover:border-[#22D3EE]/40 dark:hover:bg-[#22D3EE]/10"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]">
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                    <path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4" />
+                  </svg>
+                </span>
+                <div>
+                  <div className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                    Add Company Event
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    Schedule a meeting, training, or company activity on this date.
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const { dateStr, existing, preset } = dateAction;
+                  setDateAction(null);
+                  if (existing) openEdit(existing);
+                  else openCreate(dateStr, preset);
+                }}
+                className="flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-left transition hover:border-emerald-500/40 hover:bg-emerald-50/60 dark:border-white/[0.08] dark:bg-[#080F1F]/70 dark:hover:border-emerald-400/40 dark:hover:bg-emerald-500/10"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+                  </svg>
+                </span>
+                <div>
+                  <div className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                    {dateAction.existing
+                      ? `Edit Holiday: ${dateAction.existing.name}`
+                      : dateAction.preset
+                        ? `Add Holiday: ${dateAction.preset.name}`
+                        : 'Add Holiday'}
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    {dateAction.existing
+                      ? 'Update or review the existing holiday on this date.'
+                      : 'Create a public, company, or regional holiday on this date.'}
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Company Event Create / Edit Modal */}
+      {(eventModalDate !== null || editingEvent !== null) && (
+        <EventFormModal
+          editing={editingEvent}
+          initialDate={eventModalDate ?? undefined}
+          eventTypes={eventTypes}
+          onEventTypesChange={setEventTypes}
+          onClose={() => {
+            setEventModalDate(null);
+            setEditingEvent(null);
+          }}
+          onSaved={reload}
+        />
       )}
     </div>
   );
