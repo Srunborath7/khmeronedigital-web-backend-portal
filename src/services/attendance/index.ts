@@ -7,6 +7,7 @@ export {
   eventTypeApi,
   leaveRequestApi,
   leaveTypeApi,
+  checkInLocationApi,
 } from './attendance.api';
 export type {
   AttendanceStatus,
@@ -54,4 +55,8 @@ export type {
   LeaveRequestUpdateRequest,
   LeaveRequestReviewRequest,
   LeaveRequestListParams,
+  CheckInLocationResponse,
+  CheckInLocationCreateRequest,
+  CheckInLocationUpdateRequest,
+  CheckInLocationListParams,
 } from './type';

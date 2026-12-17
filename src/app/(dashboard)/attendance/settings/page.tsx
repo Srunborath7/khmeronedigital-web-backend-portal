@@ -36,7 +36,6 @@ const ATTENDANCE_SETTINGS_MODULES = [
       'Configure office GPS geofences and allowed coordinates for check-ins.',
     href: '/attendance/locations',
     icon: 'building' as const,
-    soon: true,
   },
 ];
 
@@ -73,11 +72,6 @@ export default function AttendanceSettingsPage() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20 transition group-hover:bg-primary group-hover:text-white dark:bg-[#06B6D4]/15 dark:text-[#22D3EE] dark:ring-[#22D3EE]/25">
                   <NavIcon name={mod.icon} className="h-5 w-5" />
                 </span>
-                {mod.soon && (
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-white/[0.06] dark:text-slate-400">
-                    Soon
-                  </span>
-                )}
               </div>
               <h2 className="mt-4 text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 {mod.title}

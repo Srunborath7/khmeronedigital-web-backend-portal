@@ -469,3 +469,55 @@ export interface LeaveRequestListParams {
   start_from?: string;
   end_to?: string;
 }
+
+export interface CheckInLocationResponse {
+  id: string;
+  name: string;
+  address: string | null;
+  latitude: number;
+  longitude: number;
+  radius_meters: number;
+  branch_id: string | null;
+  department_id: string | null;
+  is_default: boolean;
+  description: string | null;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CheckInLocationCreateRequest {
+  name: string;
+  address?: string | null;
+  latitude: number;
+  longitude: number;
+  radius_meters?: number;
+  branch_id?: string | null;
+  department_id?: string | null;
+  is_default?: boolean;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface CheckInLocationUpdateRequest {
+  name?: string;
+  address?: string | null;
+  latitude?: number;
+  longitude?: number;
+  radius_meters?: number;
+  branch_id?: string | null;
+  department_id?: string | null;
+  is_default?: boolean;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface CheckInLocationListParams {
+  skip?: number;
+  limit?: number;
+  branch_id?: string;
+  department_id?: string;
+  is_active?: boolean;
+}

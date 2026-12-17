@@ -37,6 +37,10 @@ import type {
   LeaveTypeCreateRequest,
   LeaveTypeResponse,
   LeaveTypeUpdateRequest,
+  CheckInLocationCreateRequest,
+  CheckInLocationListParams,
+  CheckInLocationResponse,
+  CheckInLocationUpdateRequest,
 } from './type';
 
 const ATTENDANCE_BASE_URL = (
@@ -54,6 +58,10 @@ const LEAVE_REQUEST_PREFIX = ATTENDANCE_BASE_URL
 const LEAVE_TYPE_PREFIX = ATTENDANCE_BASE_URL
   ? `${ATTENDANCE_BASE_URL}/api/v1/leave-types`
   : '/api/v1/leave-types';
+
+const CHECK_IN_LOCATION_PREFIX = ATTENDANCE_BASE_URL
+  ? `${ATTENDANCE_BASE_URL}/api/v1/check-in-locations`
+  : '/api/v1/check-in-locations';
 
 const WORK_SCHEDULE_PREFIX = ATTENDANCE_BASE_URL
   ? `${ATTENDANCE_BASE_URL}/api/v1/work-schedules`
@@ -450,5 +458,44 @@ export const leaveRequestApi = {
 
   remove(leaveRequestId: string): Promise<void> {
     return http.delete<void>(`${LEAVE_REQUEST_PREFIX}/${leaveRequestId}`);
+  },
+};
+
+export const checkInLocationApi = {
+  list(
+    params?: CheckInLocationListParams
+  ): Promise<ApiResponse<CheckInLocationResponse[]>> {
+    return http.get<ApiResponse<CheckInLocationResponse[]>>(
+      `${CHECK_IN_LOCATION_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getById(locationId: string): Promise<ApiResponse<CheckInLocationResponse>> {
+    return http.get<ApiResponse<CheckInLocationResponse>>(
+      `${CHECK_IN_LOCATION_PREFIX}/${locationId}`
+    );
+  },
+
+  create(
+    payload: CheckInLocationCreateRequest
+  ): Promise<ApiResponse<CheckInLocationResponse>> {
+    return http.post<ApiResponse<CheckInLocationResponse>>(
+      CHECK_IN_LOCATION_PREFIX,
+      payload
+    );
+  },
+
+  update(
+    locationId: string,
+    payload: CheckInLocationUpdateRequest
+  ): Promise<ApiResponse<CheckInLocationResponse>> {
+    return http.patch<ApiResponse<CheckInLocationResponse>>(
+      `${CHECK_IN_LOCATION_PREFIX}/${locationId}`,
+      payload
+    );
+  },
+
+  remove(locationId: string): Promise<void> {
+    return http.delete<void>(`${CHECK_IN_LOCATION_PREFIX}/${locationId}`);
   },
 };
