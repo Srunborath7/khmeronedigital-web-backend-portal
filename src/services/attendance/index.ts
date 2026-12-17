@@ -3,6 +3,8 @@ export {
   workScheduleApi,
   employeeWorkScheduleApi,
   holidayCalendarApi,
+  eventApi,
+  eventTypeApi,
 } from './attendance.api';
 export type {
   AttendanceStatus,
@@ -31,4 +33,12 @@ export type {
   HolidayCalendarUpdateRequest,
   HolidayCalendarListParams,
   HolidayPresetItem,
+  EventTypeResponse,
+  EventTypeCreateRequest,
+  EventTypeUpdateRequest,
+  EventTypeSummary,
+  EventResponse,
+  EventCreateRequest,
+  EventUpdateRequest,
+  EventListParams,
 } from './type';

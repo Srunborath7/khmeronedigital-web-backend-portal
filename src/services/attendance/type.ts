@@ -274,3 +274,90 @@ export interface HolidayPresetItem {
   is_paid: boolean;
   is_recurring: boolean;
 }
+
+export interface EventTypeResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EventTypeCreateRequest {
+  name: string;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface EventTypeUpdateRequest {
+  name?: string;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface EventTypeSummary {
+  id: string;
+  name: string;
+}
+
+export interface EventResponse {
+  id: string;
+  title: string;
+  event_type_id: string | null;
+  description: string | null;
+  location: string | null;
+  start_at: string;
+  end_at: string;
+  is_all_day: boolean;
+  color: string | null;
+  branch_id: string | null;
+  department_id: string | null;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+  event_type?: EventTypeSummary | null;
+}
+
+export interface EventCreateRequest {
+  title: string;
+  event_type_id?: string | null;
+  description?: string | null;
+  location?: string | null;
+  start_at: string;
+  end_at: string;
+  is_all_day?: boolean;
+  color?: string | null;
+  branch_id?: string | null;
+  department_id?: string | null;
+  is_active?: boolean;
+}
+
+export interface EventUpdateRequest {
+  title?: string;
+  event_type_id?: string | null;
+  description?: string | null;
+  location?: string | null;
+  start_at?: string;
+  end_at?: string;
+  is_all_day?: boolean;
+  color?: string | null;
+  branch_id?: string | null;
+  department_id?: string | null;
+  is_active?: boolean;
+}
+
+export interface EventListParams {
+  skip?: number;
+  limit?: number;
+  event_type_id?: string;
+  branch_id?: string;
+  department_id?: string;
+  start_from?: string;
+  end_to?: string;
+  is_active?: boolean;
+}
