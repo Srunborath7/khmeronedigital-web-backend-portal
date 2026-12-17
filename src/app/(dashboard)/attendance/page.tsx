@@ -30,6 +30,13 @@ const ATTENDANCE_MODULES = [
     href: '/attendance/employee-schedules',
     icon: 'users' as const,
   },
+  {
+    title: 'Holidays',
+    description:
+      'Configure public, company, and regional holiday calendars for attendance rules.',
+    href: '/attendance/holidays',
+    icon: 'clock' as const,
+  },
 ];
 
 export default function AttendancePage() {

@@ -216,3 +216,61 @@ export interface AttendanceListParams {
   date_to?: string;
   is_active?: boolean;
 }
+
+export type HolidayType = 'public' | 'company' | 'regional';
+
+export interface HolidayCalendarResponse {
+  id: string;
+  name: string;
+  holiday_date: string;
+  holiday_type: HolidayType;
+  is_paid: boolean;
+  is_recurring: boolean;
+  branch_id: string | null;
+  description: string | null;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HolidayCalendarCreateRequest {
+  name: string;
+  holiday_date: string;
+  holiday_type?: HolidayType;
+  is_paid?: boolean;
+  is_recurring?: boolean;
+  branch_id?: string | null;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface HolidayCalendarUpdateRequest {
+  name?: string;
+  holiday_date?: string;
+  holiday_type?: HolidayType;
+  is_paid?: boolean;
+  is_recurring?: boolean;
+  branch_id?: string | null;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface HolidayCalendarListParams {
+  skip?: number;
+  limit?: number;
+  holiday_type?: HolidayType;
+  date_from?: string;
+  date_to?: string;
+  branch_id?: string;
+  is_active?: boolean;
+}
+
+export interface HolidayPresetItem {
+  name: string;
+  holiday_date: string;
+  holiday_type: HolidayType;
+  is_paid: boolean;
+  is_recurring: boolean;
+}

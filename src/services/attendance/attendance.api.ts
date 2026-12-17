@@ -17,6 +17,11 @@ import type {
   WorkScheduleListParams,
   WorkScheduleResponse,
   WorkScheduleUpdateRequest,
+  HolidayCalendarCreateRequest,
+  HolidayCalendarListParams,
+  HolidayCalendarResponse,
+  HolidayCalendarUpdateRequest,
+  HolidayPresetItem,
 } from './type';
 
 const ATTENDANCE_BASE_URL = (
@@ -34,6 +39,10 @@ const WORK_SCHEDULE_PREFIX = ATTENDANCE_BASE_URL
 const EMPLOYEE_SCHEDULE_PREFIX = ATTENDANCE_BASE_URL
   ? `${ATTENDANCE_BASE_URL}/api/v1/employee-work-schedules`
   : '/api/v1/employee-work-schedules';
+
+const HOLIDAY_CALENDAR_PREFIX = ATTENDANCE_BASE_URL
+  ? `${ATTENDANCE_BASE_URL}/api/v1/holiday-calendars`
+  : '/api/v1/holiday-calendars';
 
 function buildQuery(params?: Record<string, string | number | boolean | undefined>): string {
   if (!params) return '';
@@ -204,5 +213,74 @@ export const employeeWorkScheduleApi = {
   /** Soft-delete an assignment. */
   remove(assignmentId: string): Promise<void> {
     return http.delete<void>(`${EMPLOYEE_SCHEDULE_PREFIX}/${assignmentId}`);
+  },
+};
+
+export const holidayCalendarApi = {
+  /** List holiday calendar entries. */
+  list(params?: HolidayCalendarListParams): Promise<ApiResponse<HolidayCalendarResponse[]>> {
+    return http.get<ApiResponse<HolidayCalendarResponse[]>>(
+      `${HOLIDAY_CALENDAR_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  /** Check if a specific date is a holiday. */
+  checkDate(
+    targetDate: string,
+    branchId?: string
+  ): Promise<ApiResponse<HolidayCalendarResponse | null>> {
+    return http.get<ApiResponse<HolidayCalendarResponse | null>>(
+      `${HOLIDAY_CALENDAR_PREFIX}/check${buildQuery({
+        target_date: targetDate,
+        branch_id: branchId,
+      })}`
+    );
+  },
+
+  /** Fetch a single holiday entry by ID. */
+  getById(holidayId: string): Promise<ApiResponse<HolidayCalendarResponse>> {
+    return http.get<ApiResponse<HolidayCalendarResponse>>(
+      `${HOLIDAY_CALENDAR_PREFIX}/${holidayId}`
+    );
+  },
+
+  /** Create a new holiday calendar entry. */
+  create(
+    payload: HolidayCalendarCreateRequest
+  ): Promise<ApiResponse<HolidayCalendarResponse>> {
+    return http.post<ApiResponse<HolidayCalendarResponse>>(
+      HOLIDAY_CALENDAR_PREFIX,
+      payload
+    );
+  },
+
+  /** Partially update a holiday calendar entry. */
+  update(
+    holidayId: string,
+    payload: HolidayCalendarUpdateRequest
+  ): Promise<ApiResponse<HolidayCalendarResponse>> {
+    return http.patch<ApiResponse<HolidayCalendarResponse>>(
+      `${HOLIDAY_CALENDAR_PREFIX}/${holidayId}`,
+      payload
+    );
+  },
+
+  /** Soft-delete a holiday calendar entry. */
+  remove(holidayId: string): Promise<void> {
+    return http.delete<void>(`${HOLIDAY_CALENDAR_PREFIX}/${holidayId}`);
+  },
+
+  /** Fetch Cambodia fixed & lunar holiday presets for a given year from the API. */
+  getKhmerPresets(year: number): Promise<ApiResponse<HolidayPresetItem[]>> {
+    return http.get<ApiResponse<HolidayPresetItem[]>>(
+      `${HOLIDAY_CALENDAR_PREFIX}/khmer-presets${buildQuery({ year })}`
+    );
+  },
+
+  /** Import Cambodia fixed & lunar holidays for a given year into the database. */
+  importKhmer(year: number): Promise<ApiResponse<HolidayCalendarResponse[]>> {
+    return http.post<ApiResponse<HolidayCalendarResponse[]>>(
+      `${HOLIDAY_CALENDAR_PREFIX}/import-khmer${buildQuery({ year })}`
+    );
   },
 };
