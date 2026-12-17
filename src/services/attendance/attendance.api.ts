@@ -29,6 +29,14 @@ import type {
   EventTypeResponse,
   EventTypeUpdateRequest,
   EventUpdateRequest,
+  LeaveRequestCreateRequest,
+  LeaveRequestListParams,
+  LeaveRequestResponse,
+  LeaveRequestReviewRequest,
+  LeaveRequestUpdateRequest,
+  LeaveTypeCreateRequest,
+  LeaveTypeResponse,
+  LeaveTypeUpdateRequest,
 } from './type';
 
 const ATTENDANCE_BASE_URL = (
@@ -38,6 +46,14 @@ const ATTENDANCE_BASE_URL = (
 const ATTENDANCE_PREFIX = ATTENDANCE_BASE_URL
   ? `${ATTENDANCE_BASE_URL}/api/v1/attendances`
   : '/api/v1/attendances';
+
+const LEAVE_REQUEST_PREFIX = ATTENDANCE_BASE_URL
+  ? `${ATTENDANCE_BASE_URL}/api/v1/leave-requests`
+  : '/api/v1/leave-requests';
+
+const LEAVE_TYPE_PREFIX = ATTENDANCE_BASE_URL
+  ? `${ATTENDANCE_BASE_URL}/api/v1/leave-types`
+  : '/api/v1/leave-types';
 
 const WORK_SCHEDULE_PREFIX = ATTENDANCE_BASE_URL
   ? `${ATTENDANCE_BASE_URL}/api/v1/work-schedules`
@@ -350,5 +366,89 @@ export const eventApi = {
 
   remove(eventId: string): Promise<void> {
     return http.delete<void>(`${EVENT_PREFIX}/${eventId}`);
+  },
+};
+
+export const leaveTypeApi = {
+  list(params?: {
+    skip?: number;
+    limit?: number;
+    is_active?: boolean;
+  }): Promise<ApiResponse<LeaveTypeResponse[]>> {
+    return http.get<ApiResponse<LeaveTypeResponse[]>>(
+      `${LEAVE_TYPE_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  create(payload: LeaveTypeCreateRequest): Promise<ApiResponse<LeaveTypeResponse>> {
+    return http.post<ApiResponse<LeaveTypeResponse>>(LEAVE_TYPE_PREFIX, payload);
+  },
+
+  update(
+    leaveTypeId: string,
+    payload: LeaveTypeUpdateRequest
+  ): Promise<ApiResponse<LeaveTypeResponse>> {
+    return http.patch<ApiResponse<LeaveTypeResponse>>(
+      `${LEAVE_TYPE_PREFIX}/${leaveTypeId}`,
+      payload
+    );
+  },
+
+  remove(leaveTypeId: string): Promise<void> {
+    return http.delete<void>(`${LEAVE_TYPE_PREFIX}/${leaveTypeId}`);
+  },
+};
+
+export const leaveRequestApi = {
+  list(params?: LeaveRequestListParams): Promise<ApiResponse<LeaveRequestResponse[]>> {
+    return http.get<ApiResponse<LeaveRequestResponse[]>>(
+      `${LEAVE_REQUEST_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getById(leaveRequestId: string): Promise<ApiResponse<LeaveRequestResponse>> {
+    return http.get<ApiResponse<LeaveRequestResponse>>(
+      `${LEAVE_REQUEST_PREFIX}/${leaveRequestId}`
+    );
+  },
+
+  create(
+    payload: LeaveRequestCreateRequest
+  ): Promise<ApiResponse<LeaveRequestResponse>> {
+    return http.post<ApiResponse<LeaveRequestResponse>>(
+      LEAVE_REQUEST_PREFIX,
+      payload
+    );
+  },
+
+  update(
+    leaveRequestId: string,
+    payload: LeaveRequestUpdateRequest
+  ): Promise<ApiResponse<LeaveRequestResponse>> {
+    return http.patch<ApiResponse<LeaveRequestResponse>>(
+      `${LEAVE_REQUEST_PREFIX}/${leaveRequestId}`,
+      payload
+    );
+  },
+
+  review(
+    leaveRequestId: string,
+    payload: LeaveRequestReviewRequest
+  ): Promise<ApiResponse<LeaveRequestResponse>> {
+    return http.post<ApiResponse<LeaveRequestResponse>>(
+      `${LEAVE_REQUEST_PREFIX}/${leaveRequestId}/review`,
+      payload
+    );
+  },
+
+  cancel(leaveRequestId: string): Promise<ApiResponse<LeaveRequestResponse>> {
+    return http.post<ApiResponse<LeaveRequestResponse>>(
+      `${LEAVE_REQUEST_PREFIX}/${leaveRequestId}/cancel`,
+      {}
+    );
+  },
+
+  remove(leaveRequestId: string): Promise<void> {
+    return http.delete<void>(`${LEAVE_REQUEST_PREFIX}/${leaveRequestId}`);
   },
 };

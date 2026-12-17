@@ -22,7 +22,6 @@ const ATTENDANCE_MODULES = [
       "Manage annual, sick, and unpaid leave requests, balances, and manager approvals.",
     href: "/attendance/leaves",
     icon: "clock" as const,
-    soon: true,
   },
   {
     title: "Overtime Requests",
@@ -56,7 +55,7 @@ const ATTENDANCE_MODULES = [
     icon: "clock" as const,
   },
   {
-    title: "Attendance Settings",
+    title: "Settings",
     description:
       "Manage work schedules, employee shift assignments, holiday calendars, and check-in locations.",
     href: "/attendance/settings",

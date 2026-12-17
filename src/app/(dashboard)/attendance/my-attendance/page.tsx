@@ -71,14 +71,24 @@ export default function MyCheckInPage() {
       };
     }
 
-    const [schedRes, attRes] = await Promise.all([
-      employeeWorkScheduleApi.getActive(emp.id).catch(() => null),
+    const [schedListRes, attRes] = await Promise.all([
+      employeeWorkScheduleApi
+        .list({ employee_id: emp.id, is_active: true, limit: 20 })
+        .catch(() => null),
       attendanceApi.myList({ limit: 30 }),
     ]);
 
+    const today = new Date().toISOString().slice(0, 10);
+    const activeSchedule =
+      (schedListRes?.data ?? []).find(
+        (s) =>
+          (!s.effective_from || s.effective_from <= today) &&
+          (!s.effective_to || s.effective_to >= today)
+      ) ?? null;
+
     return {
       me: emp,
-      schedule: schedRes?.data ?? null,
+      schedule: activeSchedule,
       records: attRes.data ?? [],
     };
   }, []);

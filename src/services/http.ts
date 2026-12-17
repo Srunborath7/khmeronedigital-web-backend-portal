@@ -1,4 +1,5 @@
 import { ApiError } from '@/types/api.types';
+import { readStoredLocale } from '@/libs/i18n';
 import {
   decodeJwt,
   endSession,
@@ -131,6 +132,9 @@ export async function httpRequest<T>(
   } = options;
 
   const headers = new Headers(customHeaders);
+  if (!headers.has('X-Language')) {
+    headers.set('X-Language', readStoredLocale());
+  }
   if (body !== undefined && !(body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }

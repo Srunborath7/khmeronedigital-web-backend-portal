@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { NAV_ITEMS, ROUTE_LABELS } from '@/libs/navigation';
+import { useTranslation } from '@/libs/i18n/text';
 import type { Theme } from '@/libs/theme';
 import type { NavTab } from '@/stores/useAppStore';
 import {
@@ -57,10 +58,12 @@ export function Header({
 }: HeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { locale, setLocale } = useTranslation();
 
   const [pageQuery, setPageQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
+  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
 
   const isMac = useSyncExternalStore(
     () => () => {},
@@ -72,6 +75,7 @@ export function Header({
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const themeRef = useRef<HTMLDivElement>(null);
+  const langRef = useRef<HTMLDivElement>(null);
 
   const searchablePages = useMemo<SearchablePage[]>(() => {
     const pages: SearchablePage[] = [];
@@ -119,6 +123,9 @@ export function Header({
       if (themeRef.current && !themeRef.current.contains(e.target as Node)) {
         setThemeDropdownOpen(false);
       }
+      if (langRef.current && !langRef.current.contains(e.target as Node)) {
+        setLangDropdownOpen(false);
+      }
     }
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -128,6 +135,7 @@ export function Header({
       } else if (e.key === 'Escape') {
         setSearchOpen(false);
         setThemeDropdownOpen(false);
+        setLangDropdownOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -262,6 +270,72 @@ export function Header({
           </div>
 
           {/* Theme Dropdown */}
+          {/* Language Switcher */}
+          <div ref={langRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setLangDropdownOpen((v) => !v)}
+              aria-expanded={langDropdownOpen}
+              aria-haspopup="menu"
+              title="Change language"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#111C35] dark:text-[#F1F5F9] dark:hover:border-[#22D3EE]/40"
+            >
+              <svg
+                aria-hidden="true"
+                className="h-3.5 w-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m5 8 6 6" />
+                <path d="m4 14 6-6 2-3" />
+                <path d="M2 5h12" />
+                <path d="M7 2h1" />
+                <path d="m22 22-5-10-5 10" />
+                <path d="M14 18h6" />
+              </svg>
+              <span className="hidden sm:inline">
+                {locale === 'km' ? 'ខ្មែរ' : 'EN'}
+              </span>
+            </button>
+
+            {langDropdownOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full z-50 mt-2 w-40 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-cyan-500/20 dark:bg-[#111C35]"
+              >
+                {[
+                  { value: 'en' as const, label: 'English (EN)' },
+                  { value: 'km' as const, label: 'ភាសាខ្មែរ (KM)' },
+                ].map((opt) => {
+                  const active = locale === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setLocale(opt.value);
+                        setLangDropdownOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                        active
+                          ? 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-[#22D3EE]'
+                          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      {active && <span className="text-[11px]">✓</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           <div ref={themeRef} className="relative">
             <button
               type="button"

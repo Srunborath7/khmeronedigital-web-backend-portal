@@ -24,6 +24,13 @@ const ATTENDANCE_SETTINGS_MODULES = [
     icon: 'clock' as const,
   },
   {
+    title: 'Leave Types',
+    description:
+      'Configure leave types, annual day allowances, paid status, and attachment rules.',
+    href: '/attendance/leave-types',
+    icon: 'clock' as const,
+  },
+  {
     title: 'Check-in Locations',
     description:
       'Configure office GPS geofences and allowed coordinates for check-ins.',
