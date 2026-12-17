@@ -5,6 +5,8 @@ export {
   holidayCalendarApi,
   eventApi,
   eventTypeApi,
+  leaveRequestApi,
+  leaveTypeApi,
 } from './attendance.api';
 export type {
   AttendanceStatus,
@@ -41,4 +43,15 @@ export type {
   EventCreateRequest,
   EventUpdateRequest,
   EventListParams,
+  LeaveStatus,
+  HalfDayPeriod,
+  LeaveTypeResponse,
+  LeaveTypeCreateRequest,
+  LeaveTypeUpdateRequest,
+  LeaveTypeSummary,
+  LeaveRequestResponse,
+  LeaveRequestCreateRequest,
+  LeaveRequestUpdateRequest,
+  LeaveRequestReviewRequest,
+  LeaveRequestListParams,
 } from './type';

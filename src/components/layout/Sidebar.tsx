@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { NAV_ITEMS, NAV_SECTIONS } from '@/libs/navigation';
+import { useTranslation } from '@/libs/i18n/text';
 import { NavIcon } from '@/components/dashboard/DashboardIcons';
 
 interface SidebarProps {
@@ -30,6 +31,7 @@ export function Sidebar({
   onCloseMobile,
 }: SidebarProps) {
   const pathname = usePathname();
+  const { t } = useTranslation();
   const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({});
 
   function toggleMenu(id: string) {
@@ -84,7 +86,7 @@ export function Sidebar({
             <div key={section.key} className="space-y-1.5">
               {!collapsed ? (
                 <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  {section.title}
+                  {t(`section.${section.key}`, section.title)}
                 </p>
               ) : (
                 <div className="mx-auto my-1 h-px w-6 bg-slate-200 dark:bg-slate-800/80" />
@@ -116,7 +118,7 @@ export function Sidebar({
                         <Link
                           href={item.href}
                           onClick={onCloseMobile}
-                          title={collapsed ? item.label : undefined}
+                          title={collapsed ? t(`nav.${item.id}`, item.label) : undefined}
                           className={`group flex items-center rounded-xl text-sm font-medium transition ${
                             collapsed
                               ? 'mx-auto h-10 w-10 justify-center p-0'
@@ -137,12 +139,14 @@ export function Sidebar({
                               }`}
                             />
                             {!collapsed && (
-                              <span className="truncate">{item.label}</span>
+                              <span className="truncate">
+                                {t(`nav.${item.id}`, item.label)}
+                              </span>
                             )}
                           </span>
                           {!collapsed && item.badge && (
                             <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                              {item.badge}
+                              {item.badge === 'Soon' ? t('badge.soon', 'Soon') : item.badge}
                             </span>
                           )}
                         </Link>
@@ -174,10 +178,10 @@ export function Sidebar({
                       {/* Collapsed Hover Tooltip */}
                       {collapsed && !hasChildren && (
                         <div className="pointer-events-none invisible absolute left-full top-1/2 z-40 ml-2.5 flex -translate-y-1/2 translate-x-1 items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 opacity-0 shadow-xl transition-all duration-150 group-hover/nav:visible group-hover/nav:translate-x-0 group-hover/nav:opacity-100 dark:border-cyan-500/20 dark:bg-[#111C35] dark:text-[#F1F5F9]">
-                          <span>{item.label}</span>
+                          <span>{t(`nav.${item.id}`, item.label)}</span>
                           {item.badge && (
                             <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-white/10 dark:text-slate-300">
-                              {item.badge}
+                              {item.badge === 'Soon' ? t('badge.soon', 'Soon') : item.badge}
                             </span>
                           )}
                         </div>
@@ -187,7 +191,7 @@ export function Sidebar({
                       {collapsed && hasChildren && (
                         <div className="invisible absolute left-full top-0 z-40 ml-2 w-48 translate-x-1 rounded-xl border border-slate-200 bg-white p-1.5 opacity-0 shadow-xl transition-all duration-150 group-hover/nav:visible group-hover/nav:translate-x-0 group-hover/nav:opacity-100 dark:border-cyan-500/20 dark:bg-[#111C35]">
                           <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                            {item.label}
+                            {t(`nav.${item.id}`, item.label)}
                           </p>
                           {item.children!.map((child) => {
                             const childActive =
@@ -204,10 +208,12 @@ export function Sidebar({
                                 }`}
                               >
                                 <NavIcon name={child.icon} className="h-3.5 w-3.5 shrink-0" />
-                                <span className="flex-1 truncate">{child.label}</span>
+                                <span className="flex-1 truncate">
+                                  {t(`nav.${child.id}`, child.label)}
+                                </span>
                                 {child.badge && (
                                   <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-500 dark:bg-white/[0.06] dark:text-slate-400">
-                                    {child.badge}
+                                    {child.badge === 'Soon' ? t('badge.soon', 'Soon') : child.badge}
                                   </span>
                                 )}
                               </Link>
@@ -241,10 +247,12 @@ export function Sidebar({
                                       : 'text-slate-400 group-hover:text-primary dark:text-slate-500 dark:group-hover:text-[#22D3EE]'
                                   }`}
                                 />
-                                <span className="flex-1 truncate">{child.label}</span>
+                                <span className="flex-1 truncate">
+                                  {t(`nav.${child.id}`, child.label)}
+                                </span>
                                 {child.badge && (
                                   <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-white/[0.06] dark:text-slate-400">
-                                    {child.badge}
+                                    {child.badge === 'Soon' ? t('badge.soon', 'Soon') : child.badge}
                                   </span>
                                 )}
                               </Link>

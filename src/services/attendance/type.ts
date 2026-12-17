@@ -361,3 +361,111 @@ export interface EventListParams {
   end_to?: string;
   is_active?: boolean;
 }
+
+export type LeaveStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+export type HalfDayPeriod = 'morning' | 'afternoon';
+
+export interface LeaveTypeResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  default_days_per_year: number;
+  is_paid: boolean;
+  requires_attachment: boolean;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LeaveTypeCreateRequest {
+  name: string;
+  description?: string | null;
+  default_days_per_year?: number;
+  is_paid?: boolean;
+  requires_attachment?: boolean;
+  is_active?: boolean;
+}
+
+export interface LeaveTypeUpdateRequest {
+  name?: string;
+  description?: string | null;
+  default_days_per_year?: number;
+  is_paid?: boolean;
+  requires_attachment?: boolean;
+  is_active?: boolean;
+}
+
+export interface LeaveTypeSummary {
+  id: string;
+  name: string;
+  is_paid: boolean;
+}
+
+export interface LeaveRequestResponse {
+  id: string;
+  employee_id: string;
+  leave_type_id: string;
+  leave_type?: LeaveTypeSummary | null;
+  start_date: string;
+  end_date: string;
+  total_days: number;
+  is_half_day: boolean;
+  half_day_period: HalfDayPeriod | null;
+  reason: string | null;
+  attachment_url: string | null;
+  status: LeaveStatus;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+  branch_id: string | null;
+  department_id: string | null;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LeaveRequestCreateRequest {
+  employee_id: string;
+  leave_type_id: string;
+  start_date: string;
+  end_date: string;
+  total_days?: number | null;
+  is_half_day?: boolean;
+  half_day_period?: HalfDayPeriod | null;
+  reason?: string | null;
+  attachment_url?: string | null;
+  branch_id?: string | null;
+  department_id?: string | null;
+}
+
+export interface LeaveRequestUpdateRequest {
+  leave_type_id?: string;
+  start_date?: string;
+  end_date?: string;
+  total_days?: number | null;
+  is_half_day?: boolean;
+  half_day_period?: HalfDayPeriod | null;
+  reason?: string | null;
+  attachment_url?: string | null;
+}
+
+export interface LeaveRequestReviewRequest {
+  status: 'approved' | 'rejected';
+  review_note?: string | null;
+}
+
+export interface LeaveRequestListParams {
+  skip?: number;
+  limit?: number;
+  employee_id?: string;
+  leave_type_id?: string;
+  status?: LeaveStatus;
+  branch_id?: string;
+  department_id?: string;
+  start_from?: string;
+  end_to?: string;
+}
