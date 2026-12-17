@@ -86,6 +86,12 @@ export const NAV_ITEMS: NavItemConfig[] = [
         href: "/attendance/employee-schedules",
         icon: "users",
       },
+      {
+        id: "attendance-holidays",
+        label: "Holidays",
+        href: "/attendance/holidays",
+        icon: "clock",
+      },
     ],
   },
   {
@@ -185,6 +191,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/attendance/logs": "Attendance Logs",
   "/attendance/work-schedules": "Work Schedules",
   "/attendance/employee-schedules": "Employee Schedules",
+  "/attendance/holidays": "Holidays",
   "/users": "Team & Users",
   "/roles": "Roles & Permissions",
   "/company": "Company Profile",
