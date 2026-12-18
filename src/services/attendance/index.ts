@@ -9,6 +9,7 @@ export {
   leaveTypeApi,
   checkInLocationApi,
   attendanceSettingApi,
+  overtimeRequestApi,
 } from './attendance.api';
 export type {
   AttendanceStatus,
@@ -63,4 +64,11 @@ export type {
   AttendanceSettingResponse,
   AttendanceSettingCreateRequest,
   AttendanceSettingUpdateRequest,
+  OvertimeType,
+  OvertimeStatus,
+  OvertimeRequestResponse,
+  OvertimeRequestCreateRequest,
+  OvertimeRequestUpdateRequest,
+  OvertimeRequestReviewRequest,
+  OvertimeRequestListParams,
 } from './type';

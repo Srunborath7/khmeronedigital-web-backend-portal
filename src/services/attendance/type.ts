@@ -556,3 +556,70 @@ export interface AttendanceSettingCreateRequest {
 }
 
 export type AttendanceSettingUpdateRequest = AttendanceSettingCreateRequest;
+
+export type OvertimeType = 'weekday' | 'weekend' | 'holiday';
+
+export type OvertimeStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface OvertimeRequestResponse {
+  id: string;
+  employee_id: string;
+  overtime_date: string;
+  start_time: string;
+  end_time: string;
+  total_hours: number;
+  overtime_type: OvertimeType;
+  multiplier: number;
+  reason: string | null;
+  status: OvertimeStatus;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+  branch_id: string | null;
+  department_id: string | null;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OvertimeRequestCreateRequest {
+  employee_id: string;
+  overtime_date: string;
+  start_time: string;
+  end_time: string;
+  total_hours?: number | null;
+  overtime_type?: OvertimeType;
+  multiplier?: number | null;
+  reason?: string | null;
+  branch_id?: string | null;
+  department_id?: string | null;
+}
+
+export interface OvertimeRequestUpdateRequest {
+  overtime_date?: string;
+  start_time?: string;
+  end_time?: string;
+  total_hours?: number | null;
+  overtime_type?: OvertimeType;
+  multiplier?: number | null;
+  reason?: string | null;
+}
+
+export interface OvertimeRequestReviewRequest {
+  status: 'approved' | 'rejected';
+  review_note?: string | null;
+}
+
+export interface OvertimeRequestListParams {
+  skip?: number;
+  limit?: number;
+  employee_id?: string;
+  overtime_type?: OvertimeType;
+  status?: OvertimeStatus;
+  branch_id?: string;
+  department_id?: string;
+  start_from?: string;
+  end_to?: string;
+}
