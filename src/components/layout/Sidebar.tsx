@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { NAV_ITEMS, NAV_SECTIONS } from '@/libs/navigation';
@@ -36,6 +36,56 @@ export function Sidebar({
   const { t } = useTranslation();
   const currentUser = useAppStore((s) => s.currentUser);
   const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({});
+  const navRef = useRef<HTMLElement>(null);
+  const thumbRef = useRef<HTMLDivElement>(null);
+  const [showThumb, setShowThumb] = useState(false);
+  const [thumbHeight, setThumbHeight] = useState(48);
+
+  const updateScrollbar = useCallback(() => {
+    const el = navRef.current;
+    if (!el || collapsed) {
+      setShowThumb(false);
+      return;
+    }
+    const { scrollTop, scrollHeight, clientHeight } = el;
+    const scrollable = scrollHeight - clientHeight;
+    if (scrollable <= 2 || clientHeight <= 0) {
+      setShowThumb(false);
+      return;
+    }
+    const nextHeight = Math.max(
+      32,
+      Math.min(72, (clientHeight / scrollHeight) * clientHeight)
+    );
+    const maxTop = Math.max(0, clientHeight - nextHeight - 8);
+    const top = 4 + (scrollTop / scrollable) * maxTop;
+    setShowThumb(true);
+    setThumbHeight((prev) => (Math.abs(prev - nextHeight) > 0.5 ? nextHeight : prev));
+    if (thumbRef.current) {
+      thumbRef.current.style.transform = `translateY(${top}px)`;
+    }
+  }, [collapsed]);
+
+  const handleNavScroll = useCallback(() => {
+    const el = navRef.current;
+    const thumb = thumbRef.current;
+    if (!el || !thumb) return;
+    const { scrollTop, scrollHeight, clientHeight } = el;
+    const scrollable = scrollHeight - clientHeight;
+    if (scrollable <= 0) return;
+    const maxTop = Math.max(0, clientHeight - thumbHeight - 8);
+    const top = 4 + (scrollTop / scrollable) * maxTop;
+    thumb.style.transform = `translateY(${top}px)`;
+  }, [thumbHeight]);
+
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    updateScrollbar();
+    const observer = new ResizeObserver(updateScrollbar);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [updateScrollbar, expandedMenus, pathname, mobileOpen]);
 
   function toggleMenu(id: string) {
     setExpandedMenus((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -50,7 +100,7 @@ export function Sidebar({
 
       {/* Brand Header */}
       <div
-        className={`relative z-10 flex h-16 items-center border-b border-slate-200/80 dark:border-white/[0.08] ${
+        className={`relative z-10 flex h-16 shrink-0 items-center border-b border-slate-200/80 dark:border-white/[0.08] ${
           collapsed ? 'justify-center px-2' : 'px-4'
         }`}
       >
@@ -76,11 +126,16 @@ export function Sidebar({
       </div>
 
       {/* Navigation Sections */}
-      <nav
-        className={`flex-1 space-y-5 py-5 ${
-          collapsed ? 'overflow-visible px-2' : 'overflow-y-auto px-3'
-        }`}
-      >
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <nav
+          ref={navRef}
+          onScroll={handleNavScroll}
+          className={`min-h-0 flex-1 space-y-5 py-5 ${
+            collapsed
+              ? 'overflow-visible px-2'
+              : 'overflow-y-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+          }`}
+        >
         {NAV_SECTIONS.map((section) => {
           const items = NAV_ITEMS.filter(
             (item) =>
@@ -277,10 +332,19 @@ export function Sidebar({
             </div>
           );
         })}
-      </nav>
+        </nav>
+        {!collapsed && showThumb && (
+          <div
+            ref={thumbRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute right-1 top-0 w-1 rounded-full bg-slate-400/50 dark:bg-slate-400/30"
+            style={{ height: thumbHeight }}
+          />
+        )}
+      </div>
 
       {/* Bottom User Card */}
-      <div className="border-t border-slate-200/80 p-3 dark:border-white/[0.06]">
+      <div className="shrink-0 border-t border-slate-200/80 p-3 dark:border-white/[0.06]">
         <div
           title={collapsed ? `${displayName} · ${role}` : undefined}
           className={`flex items-center rounded-xl border border-slate-200/80 bg-slate-50 dark:border-white/[0.06] dark:bg-[#111C35]/70 ${
