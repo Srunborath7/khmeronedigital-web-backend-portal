@@ -203,6 +203,13 @@ export const NAV_ITEMS: NavItemConfig[] = [
         href: "/organization/branch",
         icon: "building",
       },
+      {
+        id: "org-warehouse",
+        label: "Warehouse",
+        href: "/organization/warehouse",
+        icon: "building",
+        requiredPermission: "warehouse.read",
+      },
     ],
   },
   {
@@ -275,6 +282,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/organization/company": "Company",
   "/organization/department": "Department",
   "/organization/branch": "Branch",
+  "/organization/warehouse": "Warehouse",
   "/setting": "Settings",
   "/settings": "Settings",
   "/setting/admin-users": "Admin Users",

@@ -60,47 +60,63 @@ export interface CompanyListParams {
   is_active?: boolean;
 }
 
+export type WarehouseType =
+  | 'main'
+  | 'branch'
+  | 'transit'
+  | 'cold_storage'
+  | 'virtual';
 
-export interface CompanyUpdateRequest {
-  name?: string | null;
-  legal_name?: string | null;
-  business_type?: string | null;
-  industry?: string | null;
-  registration_no?: string | null;
-  tax_id?: string | null;
+export interface WarehouseCreateRequest {
+  branch_id?: string | null;
+  company_id?: string | null;
+  name: string;
+  warehouse_type?: WarehouseType;
+  address?: string | null;
+  manager_id?: string | null;
   phone?: string | null;
   email?: string | null;
-  website?: CompanyWebsite;
-  owner_name?: string | null;
-  owner_phone?: string | null;
-  owner_email?: string | null;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface WarehouseUpdateRequest {
+  branch_id?: string | null;
+  company_id?: string | null;
+  name?: string | null;
+  warehouse_type?: WarehouseType | null;
+  address?: string | null;
+  manager_id?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  description?: string | null;
   is_active?: boolean | null;
 }
 
-export interface CompanyResponse {
+export interface WarehouseResponse {
   id: string;
+  branch_id: string | null;
+  company_id: string | null;
   code: string;
   name: string;
-  legal_name: string;
-  business_type: string;
-  industry: string;
-  registration_no: string | null;
-  tax_id: string | null;
+  warehouse_type: WarehouseType;
+  address: string | null;
+  manager_id: string | null;
   phone: string | null;
   email: string | null;
-  website: CompanyWebsite;
-  owner_name: string | null;
-  owner_phone: string | null;
-  owner_email: string | null;
-  create_by: string | null;
-  company_code: string | null;
+  description: string | null;
+  create_by?: string | null;
+  company_code?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
 }
 
-export interface CompanyListParams {
+export interface WarehouseListParams {
   skip?: number;
   limit?: number;
   is_active?: boolean;
+  branch_id?: string;
+  company_id?: string;
+  warehouse_type?: WarehouseType;
 }

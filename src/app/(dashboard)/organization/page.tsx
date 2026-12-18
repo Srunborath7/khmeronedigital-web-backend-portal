@@ -20,6 +20,12 @@ const ORG_MODULES = [
     href: '/organization/branch',
     icon: 'building' as const,
   },
+  {
+    title: 'Warehouse',
+    description: 'Manage main, branch, transit, cold storage, and virtual warehouses.',
+    href: '/organization/warehouse',
+    icon: 'building' as const,
+  },
 ];
 
 export default function OrganizationPage() {
