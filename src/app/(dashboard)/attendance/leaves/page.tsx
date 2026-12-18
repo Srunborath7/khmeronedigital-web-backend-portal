@@ -10,6 +10,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ColumnVisibilityMenu } from "@/components/ui/DataTable";
 import {
   OdooSearchBar,
   type SearchFacet,
@@ -68,6 +69,14 @@ export default function LeaveRequestsPage() {
   const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [visibleCols, setVisibleCols] = useState<string[]>([
+    "employee",
+    "leave_type",
+    "dates",
+    "days",
+    "status",
+  ]);
+  const showCol = (key: string) => visibleCols.includes(key);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -683,55 +692,66 @@ export default function LeaveRequestsPage() {
             </span>
           </div>
         </td>
-        <td className="px-5 py-3.5">
-          <div className="font-medium text-slate-900 dark:text-[#F1F5F9]">
-            {emp
-              ? `${emp.first_name} ${emp.last_name}`
-              : req.employee_id.slice(0, 8)}
-          </div>
-          {emp?.employee_code && (
-            <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
-              {emp.employee_code}
+        {showCol("employee") && (
+          <td className="px-5 py-3.5">
+            <div className="font-medium text-slate-900 dark:text-[#F1F5F9]">
+              {emp
+                ? `${emp.first_name} ${emp.last_name}`
+                : req.employee_id.slice(0, 8)}
             </div>
-          )}
-        </td>
-        <td className="px-5 py-3.5">
-          <div className="font-medium text-slate-800 dark:text-slate-200">
-            {req.leave_type?.name ?? "—"}
-          </div>
-          {req.reason && (
-            <div className="max-w-xs truncate text-xs text-slate-500 dark:text-slate-400">
-              {req.reason}
+            {emp?.employee_code && (
+              <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                {emp.employee_code}
+              </div>
+            )}
+          </td>
+        )}
+        {showCol("leave_type") && (
+          <td className="px-5 py-3.5">
+            <div className="font-medium text-slate-800 dark:text-slate-200">
+              {req.leave_type?.name ?? "—"}
             </div>
-          )}
-        </td>
-        <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-          <div className="font-mono">
-            {req.start_date === req.end_date
-              ? req.start_date
-              : `${req.start_date} → ${req.end_date}`}
-          </div>
-          {req.is_half_day && (
-            <span className="mt-0.5 inline-block rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium capitalize text-primary dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]">
-              Half day ({req.half_day_period})
+            {req.reason && (
+              <div className="max-w-xs truncate text-xs text-slate-500 dark:text-slate-400">
+                {req.reason}
+              </div>
+            )}
+          </td>
+        )}
+        {showCol("dates") && (
+          <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
+            <div className="font-mono">
+              {req.start_date === req.end_date
+                ? req.start_date
+                : `${req.start_date} → ${req.end_date}`}
+            </div>
+            {req.is_half_day && (
+              <span className="mt-0.5 inline-block rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium capitalize text-primary dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]">
+                Half day ({req.half_day_period})
+              </span>
+            )}
+          </td>
+        )}
+        {showCol("days") && (
+          <td className="px-5 py-3.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+            {req.total_days}
+          </td>
+        )}
+        {showCol("status") && (
+          <td className="px-5 py-3.5">
+            <span
+              className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${STATUS_BADGE[req.status]}`}
+            >
+              {req.status}
             </span>
-          )}
-        </td>
-        <td className="px-5 py-3.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
-          {req.total_days}
-        </td>
-        <td className="px-5 py-3.5">
-          <span
-            className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${STATUS_BADGE[req.status]}`}
-          >
-            {req.status}
-          </span>
-          {req.review_note && (
-            <div className="mt-0.5 max-w-[160px] truncate text-[10px] text-slate-500 dark:text-slate-400">
-              {req.review_note}
-            </div>
-          )}
-        </td>
+            {req.review_note && (
+              <div className="mt-0.5 max-w-[160px] truncate text-[10px] text-slate-500 dark:text-slate-400">
+                {req.review_note}
+              </div>
+            )}
+          </td>
+        )}
+        <td className="w-10 px-2 py-3.5" />
       </tr>
     );
   }
@@ -1191,8 +1211,21 @@ export default function LeaveRequestsPage() {
         )
       ) : (
       /* Leave Requests Table */
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-        <div className="overflow-x-auto">
+      <div className="relative rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
+        <div className="absolute right-2.5 top-2 z-20">
+          <ColumnVisibilityMenu
+            columns={[
+              { key: "employee", label: "Employee" },
+              { key: "leave_type", label: "Leave Type" },
+              { key: "dates", label: "Dates" },
+              { key: "days", label: "Days" },
+              { key: "status", label: "Status" },
+            ]}
+            visibleKeys={visibleCols}
+            onChange={setVisibleCols}
+          />
+        </div>
+        <div className="overflow-x-auto rounded-2xl">
           <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-white/[0.08]">
             <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#080F1F]/60 dark:text-slate-400">
               <tr>
@@ -1205,11 +1238,12 @@ export default function LeaveRequestsPage() {
                     className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                   />
                 </th>
-                <th className="px-5 py-3.5">Employee</th>
-                <th className="px-5 py-3.5">Leave Type</th>
-                <th className="px-5 py-3.5">Dates</th>
-                <th className="px-5 py-3.5">Days</th>
-                <th className="px-5 py-3.5">Status</th>
+                {showCol("employee") && <th className="px-5 py-3.5">Employee</th>}
+                {showCol("leave_type") && <th className="px-5 py-3.5">Leave Type</th>}
+                {showCol("dates") && <th className="px-5 py-3.5">Dates</th>}
+                {showCol("days") && <th className="px-5 py-3.5">Days</th>}
+                {showCol("status") && <th className="px-5 py-3.5">Status</th>}
+                <th className="w-10 px-2 py-3.5" aria-hidden="true" />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
