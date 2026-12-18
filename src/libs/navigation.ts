@@ -91,8 +91,6 @@ export const NAV_ITEMS: NavItemConfig[] = [
         label: "Overtime Requests",
         href: "/attendance/overtime",
         icon: "clock",
-        status: "coming_soon",
-        badge: "Soon",
         requiredPermission: "overtime_request.read",
       },
       {

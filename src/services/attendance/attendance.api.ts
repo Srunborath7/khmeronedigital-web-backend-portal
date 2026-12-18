@@ -44,6 +44,11 @@ import type {
   AttendanceSettingCreateRequest,
   AttendanceSettingResponse,
   AttendanceSettingUpdateRequest,
+  OvertimeRequestCreateRequest,
+  OvertimeRequestListParams,
+  OvertimeRequestResponse,
+  OvertimeRequestReviewRequest,
+  OvertimeRequestUpdateRequest,
 } from './type';
 
 const ATTENDANCE_BASE_URL = (
@@ -69,6 +74,10 @@ const CHECK_IN_LOCATION_PREFIX = ATTENDANCE_BASE_URL
 const ATTENDANCE_SETTING_PREFIX = ATTENDANCE_BASE_URL
   ? `${ATTENDANCE_BASE_URL}/api/v1/attendance-settings`
   : '/api/v1/attendance-settings';
+
+const OVERTIME_REQUEST_PREFIX = ATTENDANCE_BASE_URL
+  ? `${ATTENDANCE_BASE_URL}/api/v1/overtime-requests`
+  : '/api/v1/overtime-requests';
 
 const WORK_SCHEDULE_PREFIX = ATTENDANCE_BASE_URL
   ? `${ATTENDANCE_BASE_URL}/api/v1/work-schedules`
@@ -542,5 +551,58 @@ export const attendanceSettingApi = {
       `${ATTENDANCE_SETTING_PREFIX}/${settingId}`,
       payload
     );
+  },
+};
+
+export const overtimeRequestApi = {
+  list(params?: OvertimeRequestListParams): Promise<ApiResponse<OvertimeRequestResponse[]>> {
+    return http.get<ApiResponse<OvertimeRequestResponse[]>>(
+      `${OVERTIME_REQUEST_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getById(overtimeRequestId: string): Promise<ApiResponse<OvertimeRequestResponse>> {
+    return http.get<ApiResponse<OvertimeRequestResponse>>(
+      `${OVERTIME_REQUEST_PREFIX}/${overtimeRequestId}`
+    );
+  },
+
+  create(
+    payload: OvertimeRequestCreateRequest
+  ): Promise<ApiResponse<OvertimeRequestResponse>> {
+    return http.post<ApiResponse<OvertimeRequestResponse>>(
+      OVERTIME_REQUEST_PREFIX,
+      payload
+    );
+  },
+
+  update(
+    overtimeRequestId: string,
+    payload: OvertimeRequestUpdateRequest
+  ): Promise<ApiResponse<OvertimeRequestResponse>> {
+    return http.patch<ApiResponse<OvertimeRequestResponse>>(
+      `${OVERTIME_REQUEST_PREFIX}/${overtimeRequestId}`,
+      payload
+    );
+  },
+
+  review(
+    overtimeRequestId: string,
+    payload: OvertimeRequestReviewRequest
+  ): Promise<ApiResponse<OvertimeRequestResponse>> {
+    return http.post<ApiResponse<OvertimeRequestResponse>>(
+      `${OVERTIME_REQUEST_PREFIX}/${overtimeRequestId}/review`,
+      payload
+    );
+  },
+
+  cancel(overtimeRequestId: string): Promise<ApiResponse<OvertimeRequestResponse>> {
+    return http.post<ApiResponse<OvertimeRequestResponse>>(
+      `${OVERTIME_REQUEST_PREFIX}/${overtimeRequestId}/cancel`
+    );
+  },
+
+  remove(overtimeRequestId: string): Promise<void> {
+    return http.delete<void>(`${OVERTIME_REQUEST_PREFIX}/${overtimeRequestId}`);
   },
 };

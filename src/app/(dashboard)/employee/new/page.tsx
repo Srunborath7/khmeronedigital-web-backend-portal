@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { EmployeeForm } from '@/features/employee';
-import { employeeApi, type EmployeeCreateRequest } from '@/services/employee';
-import { toast } from '@/stores/useToastStore';
-import { ApiError } from '@/types/api.types';
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { EmployeeForm } from "@/features/employee";
+import { employeeApi, type EmployeeCreateRequest } from "@/services/employee";
+import { toast } from "@/stores/useToastStore";
+import { ApiError } from "@/types/api.types";
 
 export default function NewEmployeePage() {
   const router = useRouter();
@@ -18,28 +18,31 @@ export default function NewEmployeePage() {
     setError(null);
     try {
       const res = await employeeApi.create(payload);
-      toast.success('Employee created', 'The employee record has been added.');
+      toast.success("Employee created", "The employee record has been added.");
       if (res.data?.id) {
         router.push(`/employee/${res.data.id}`);
       } else {
-        router.push('/employee');
+        router.push("/employee");
       }
       router.refresh();
     } catch (err) {
       const message =
-        err instanceof ApiError ? err.message : 'Failed to create employee.';
+        err instanceof ApiError ? err.message : "Failed to create employee.";
       setError(message);
-      toast.error('Create failed', message);
+      toast.error("Create failed", message);
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto space-y-6">
       <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
         <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-          <Link href="/employee" className="transition hover:text-primary dark:hover:text-[#22D3EE]">
+          <Link
+            href="/employee"
+            className="transition hover:text-primary dark:hover:text-[#22D3EE]"
+          >
             Employees
           </Link>
           <span>/</span>
@@ -49,7 +52,8 @@ export default function NewEmployeePage() {
           Add New Employee
         </h1>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Create a new employee record. Employee code is generated automatically.
+          Create a new employee record. Employee code is generated
+          automatically.
         </p>
       </div>
 
