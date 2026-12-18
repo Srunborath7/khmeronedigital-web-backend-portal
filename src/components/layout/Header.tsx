@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { NAV_ITEMS, ROUTE_LABELS } from '@/libs/navigation';
 import { useTranslation } from '@/libs/i18n/text';
+import { canAccessPermission } from '@/libs/permissions';
+import { useAppStore } from '@/stores/useAppStore';
 import type { Theme } from '@/libs/theme';
 import type { NavTab } from '@/stores/useAppStore';
 import {
@@ -59,6 +61,7 @@ export function Header({
   const pathname = usePathname();
   const router = useRouter();
   const { locale, setLocale } = useTranslation();
+  const currentUser = useAppStore((s) => s.currentUser);
 
   const [pageQuery, setPageQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -80,6 +83,7 @@ export function Header({
   const searchablePages = useMemo<SearchablePage[]>(() => {
     const pages: SearchablePage[] = [];
     for (const item of NAV_ITEMS) {
+      if (!canAccessPermission(currentUser, item.requiredPermission)) continue;
       pages.push({
         id: item.id,
         label: item.label,
@@ -90,6 +94,7 @@ export function Header({
       });
       if (item.children) {
         for (const child of item.children) {
+          if (!canAccessPermission(currentUser, child.requiredPermission)) continue;
           pages.push({
             id: child.id,
             label: `${item.label} › ${child.label}`,
@@ -102,7 +107,7 @@ export function Header({
       }
     }
     return pages;
-  }, []);
+  }, [currentUser]);
 
   const filteredPages = useMemo(() => {
     const q = pageQuery.trim().toLowerCase();

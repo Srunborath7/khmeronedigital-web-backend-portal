@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import {
+  DataTable,
+  TableActionsMenu,
+  reorderList,
+} from '@/components/ui/DataTable';
 import { Select } from '@/components/ui/Select';
 import {
   checkInLocationApi,
@@ -21,6 +26,8 @@ export default function CheckInLocationsPage() {
 
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<CheckInLocationResponse | null>(null);
@@ -52,6 +59,7 @@ export default function CheckInLocationsPage() {
           activeFilter === 'all' ? undefined : activeFilter === 'active',
       });
       setLocations(res.data ?? []);
+      setSelectedIds([]);
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -190,16 +198,25 @@ export default function CheckInLocationsPage() {
     }
   }
 
-  async function handleDelete(item: CheckInLocationResponse) {
+  const selectedItems = useMemo(
+    () => filtered.filter((l) => selectedIds.includes(l.id)),
+    [filtered, selectedIds]
+  );
+
+  async function handleSelectedDelete() {
+    if (selectedItems.length === 0) return;
+    setBulkBusy(true);
     try {
-      await checkInLocationApi.remove(item.id);
-      toast.success('Location deleted', item.name);
+      await Promise.all(selectedItems.map((item) => checkInLocationApi.remove(item.id)));
+      toast.success('Locations deleted', `Deleted ${selectedItems.length} location(s).`);
       await reload();
     } catch (err) {
       toast.error(
         'Delete failed',
-        err instanceof ApiError ? err.message : 'Unable to delete check-in location.'
+        err instanceof ApiError ? err.message : 'Unable to delete check-in locations.'
       );
+    } finally {
+      setBulkBusy(false);
     }
   }
 
@@ -216,6 +233,26 @@ export default function CheckInLocationsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <TableActionsMenu
+            selectedCount={selectedItems.length}
+            disabled={bulkBusy}
+            onClear={() => setSelectedIds([])}
+            actions={[
+              ...(selectedItems.length === 1
+                ? [
+                    {
+                      label: 'Edit',
+                      onClick: () => openEdit(selectedItems[0]),
+                    },
+                  ]
+                : []),
+              {
+                label: 'Delete Selected',
+                onClick: handleSelectedDelete,
+                destructive: true,
+              },
+            ]}
+          />
           <Link
             href="/attendance/settings"
             className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
@@ -291,110 +328,82 @@ export default function CheckInLocationsPage() {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-white/[0.08]">
-            <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#080F1F]/60 dark:text-slate-400">
-              <tr>
-                <th className="px-5 py-3.5">Location</th>
-                <th className="px-5 py-3.5">Coordinates</th>
-                <th className="px-5 py-3.5">Radius</th>
-                <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    Loading check-in locations...
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    No check-in locations found. Click &quot;+ Add Location&quot; to create one.
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((loc) => (
-                  <tr
-                    key={loc.id}
-                    className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.03]"
-                  >
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-slate-900 dark:text-[#F1F5F9]">
-                          {loc.name}
-                        </span>
-                        {loc.is_default && (
-                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]">
-                            Default
-                          </span>
-                        )}
-                      </div>
-                      {loc.address && (
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
-                          {loc.address}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-5 py-3.5 font-mono text-xs text-slate-600 dark:text-slate-300">
-                      <a
-                        href={`https://maps.google.com/?q=${loc.latitude},${loc.longitude}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="hover:text-primary hover:underline dark:hover:text-[#22D3EE]"
-                      >
-                        {loc.latitude.toFixed(6)}, {loc.longitude.toFixed(6)}
-                      </a>
-                    </td>
-                    <td className="px-5 py-3.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
-                      {loc.radius_meters} m
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          loc.is_active
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                            : 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300'
-                        }`}
-                      >
-                        {loc.is_active ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(loc)}
-                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:text-slate-200 dark:hover:bg-white/[0.06]"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(loc)}
-                          className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={filtered}
+        loading={loading}
+        loadingText="Loading check-in locations..."
+        emptyText='No check-in locations found. Click "+ Add Location" to create one.'
+        selectedIds={selectedIds}
+        onSelectedIdsChange={setSelectedIds}
+        onRowClick={openEdit}
+        onReorder={(fromId, toId) =>
+          setLocations((prev) => reorderList(prev, fromId, toId))
+        }
+        columns={[
+          {
+            key: 'location',
+            header: 'Location',
+            render: (loc) => (
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-slate-900 dark:text-[#F1F5F9]">
+                    {loc.name}
+                  </span>
+                  {loc.is_default && (
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]">
+                      Default
+                    </span>
+                  )}
+                </div>
+                {loc.address && (
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    {loc.address}
+                  </div>
+                )}
+              </div>
+            ),
+          },
+          {
+            key: 'coordinates',
+            header: 'Coordinates',
+            render: (loc) => (
+              <a
+                href={`https://maps.google.com/?q=${loc.latitude},${loc.longitude}`}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="font-mono text-xs text-slate-600 hover:text-primary hover:underline dark:text-slate-300 dark:hover:text-[#22D3EE]"
+              >
+                {loc.latitude.toFixed(6)}, {loc.longitude.toFixed(6)}
+              </a>
+            ),
+          },
+          {
+            key: 'radius',
+            header: 'Radius',
+            render: (loc) => (
+              <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+                {loc.radius_meters} m
+              </span>
+            ),
+          },
+          {
+            key: 'status',
+            header: 'Status',
+            render: (loc) => (
+              <span
+                className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  loc.is_active
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    : 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300'
+                }`}
+              >
+                {loc.is_active ? 'Active' : 'Inactive'}
+              </span>
+            ),
+          },
+        ]}
+      />
 
       {/* Create / Edit Modal */}
       {showModal && (

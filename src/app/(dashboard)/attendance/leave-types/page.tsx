@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
+  DataTable,
+  TableActionsMenu,
+  reorderList,
+} from '@/components/ui/DataTable';
+import {
   leaveTypeApi,
   type LeaveTypeCreateRequest,
   type LeaveTypeResponse,
@@ -17,6 +22,8 @@ export default function LeaveTypesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<LeaveTypeResponse | null>(null);
@@ -39,6 +46,7 @@ export default function LeaveTypesPage() {
     try {
       const res = await leaveTypeApi.list({ limit: 200 });
       setLeaveTypes(res.data ?? []);
+      setSelectedIds([]);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : 'Unable to load leave types.'
@@ -129,16 +137,25 @@ export default function LeaveTypesPage() {
     }
   }
 
-  async function handleDelete(item: LeaveTypeResponse) {
+  const selectedItems = useMemo(
+    () => filtered.filter((t) => selectedIds.includes(t.id)),
+    [filtered, selectedIds]
+  );
+
+  async function handleSelectedDelete() {
+    if (selectedItems.length === 0) return;
+    setBulkBusy(true);
     try {
-      await leaveTypeApi.remove(item.id);
-      toast.success('Leave type deleted', item.name);
+      await Promise.all(selectedItems.map((item) => leaveTypeApi.remove(item.id)));
+      toast.success('Leave types deleted', `Deleted ${selectedItems.length} item(s).`);
       await reload();
     } catch (err) {
       toast.error(
         'Delete failed',
-        err instanceof ApiError ? err.message : 'Unable to delete leave type.'
+        err instanceof ApiError ? err.message : 'Unable to delete leave types.'
       );
+    } finally {
+      setBulkBusy(false);
     }
   }
 
@@ -154,13 +171,35 @@ export default function LeaveTypesPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreate}
-          className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90"
-        >
-          + Add Leave Type
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <TableActionsMenu
+            selectedCount={selectedItems.length}
+            disabled={bulkBusy}
+            onClear={() => setSelectedIds([])}
+            actions={[
+              ...(selectedItems.length === 1
+                ? [
+                    {
+                      label: 'Edit',
+                      onClick: () => openEdit(selectedItems[0]),
+                    },
+                  ]
+                : []),
+              {
+                label: 'Delete Selected',
+                onClick: handleSelectedDelete,
+                destructive: true,
+              },
+            ]}
+          />
+          <button
+            type="button"
+            onClick={openCreate}
+            className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90"
+          >
+            + Add Leave Type
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -179,99 +218,78 @@ export default function LeaveTypesPage() {
         />
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-white/[0.08]">
-            <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#080F1F]/60 dark:text-slate-400">
-              <tr>
-                <th className="px-5 py-3.5">Leave Type</th>
-                <th className="px-5 py-3.5">Days / Year</th>
-                <th className="px-5 py-3.5">Paid</th>
-                <th className="px-5 py-3.5">Attachment</th>
-                <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    Loading leave types...
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    No leave types found. Click &quot;+ Add Leave Type&quot; to create one.
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.03]"
-                  >
-                    <td className="px-5 py-3.5">
-                      <div className="font-medium text-slate-900 dark:text-[#F1F5F9]">
-                        {item.name}
-                      </div>
-                      {item.description && (
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
-                          {item.description}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-5 py-3.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
-                      {item.default_days_per_year}
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-                      {item.is_paid ? 'Paid' : 'Unpaid'}
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-                      {item.requires_attachment ? 'Required' : 'Optional'}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          item.is_active
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                            : 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300'
-                        }`}
-                      >
-                        {item.is_active ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(item)}
-                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:text-slate-200 dark:hover:bg-white/[0.06]"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(item)}
-                          className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={filtered}
+        loading={loading}
+        loadingText="Loading leave types..."
+        emptyText='No leave types found. Click "+ Add Leave Type" to create one.'
+        selectedIds={selectedIds}
+        onSelectedIdsChange={setSelectedIds}
+        onRowClick={openEdit}
+        onReorder={(fromId, toId) =>
+          setLeaveTypes((prev) => reorderList(prev, fromId, toId))
+        }
+        columns={[
+          {
+            key: 'name',
+            header: 'Leave Type',
+            render: (item) => (
+              <div>
+                <div className="font-medium text-slate-900 dark:text-[#F1F5F9]">
+                  {item.name}
+                </div>
+                {item.description && (
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    {item.description}
+                  </div>
+                )}
+              </div>
+            ),
+          },
+          {
+            key: 'days',
+            header: 'Days / Year',
+            render: (item) => (
+              <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+                {item.default_days_per_year}
+              </span>
+            ),
+          },
+          {
+            key: 'paid',
+            header: 'Paid',
+            render: (item) => (
+              <span className="text-xs text-slate-600 dark:text-slate-300">
+                {item.is_paid ? 'Paid' : 'Unpaid'}
+              </span>
+            ),
+          },
+          {
+            key: 'attachment',
+            header: 'Attachment',
+            render: (item) => (
+              <span className="text-xs text-slate-600 dark:text-slate-300">
+                {item.requires_attachment ? 'Required' : 'Optional'}
+              </span>
+            ),
+          },
+          {
+            key: 'status',
+            header: 'Status',
+            render: (item) => (
+              <span
+                className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  item.is_active
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    : 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300'
+                }`}
+              >
+                {item.is_active ? 'Active' : 'Inactive'}
+              </span>
+            ),
+          },
+        ]}
+      />
 
       {showModal && (
         <div

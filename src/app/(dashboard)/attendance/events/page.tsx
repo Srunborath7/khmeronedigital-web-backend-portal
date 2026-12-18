@@ -1,6 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  DataTable,
+  TableActionsMenu,
+  reorderList,
+  type DataTableColumn,
+  type TableActionItem,
+} from '@/components/ui/DataTable';
 import { Select } from '@/components/ui/Select';
 import { EventFormModal } from '@/features/attendance/components/EventFormModal';
 import {
@@ -54,6 +61,8 @@ export default function EventsPage() {
   // Modal
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<EventResponse | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [acting, setActing] = useState(false);
 
   const fetchEventsData = useCallback(async () => {
     const [eventsRes, typesRes] = await Promise.all([
@@ -72,6 +81,7 @@ export default function EventsPage() {
   const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setSelectedIds([]);
     try {
       const data = await fetchEventsData();
       setEvents(data.events);
@@ -131,18 +141,101 @@ export default function EventsPage() {
     setShowModal(true);
   }
 
-  async function handleDelete(ev: EventResponse) {
+  async function handleDeleteSelected() {
+    if (selectedIds.length === 0) return;
+    setActing(true);
     try {
-      await eventApi.remove(ev.id);
-      toast.success('Event deleted', ev.title);
-      await reload();
-    } catch (err) {
-      toast.error(
-        'Delete failed',
-        err instanceof ApiError ? err.message : 'Unable to delete event.'
+      const results = await Promise.allSettled(
+        selectedIds.map((id) => eventApi.remove(id))
       );
+      const succeeded = results.filter((r) => r.status === 'fulfilled').length;
+      const failed = results.length - succeeded;
+      if (succeeded > 0) {
+        toast.success(
+          'Events deleted',
+          `${succeeded} event${succeeded > 1 ? 's' : ''} deleted.`
+        );
+      }
+      if (failed > 0) {
+        toast.error(
+          'Some deletes failed',
+          `${failed} event${failed > 1 ? 's' : ''} could not be deleted.`
+        );
+      }
+      await reload();
+    } finally {
+      setActing(false);
     }
   }
+
+  const tableActions: TableActionItem[] = [
+    ...(selectedIds.length === 1
+      ? [
+          {
+            label: 'Edit',
+            onClick: () => {
+              const target = events.find((ev) => ev.id === selectedIds[0]);
+              if (target) openEdit(target);
+            },
+          },
+        ]
+      : []),
+    {
+      label: selectedIds.length > 1 ? `Delete (${selectedIds.length})` : 'Delete',
+      destructive: true,
+      disabled: acting,
+      onClick: handleDeleteSelected,
+    },
+  ];
+
+  const columns: DataTableColumn<EventResponse>[] = [
+    {
+      key: 'event',
+      header: 'Event',
+      render: (ev) => (
+        <div className="flex items-start gap-3">
+          <span
+            className="mt-1 h-3 w-3 shrink-0 rounded-full"
+            style={{ backgroundColor: ev.color || '#2563EB' }}
+          />
+          <div className="min-w-0">
+            <div className="font-medium text-slate-900 dark:text-[#F1F5F9]">
+              {ev.title}
+            </div>
+            {ev.description && (
+              <div className="truncate text-xs text-slate-500 dark:text-slate-400">
+                {ev.description}
+              </div>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'type',
+      header: 'Type',
+      render: (ev) =>
+        ev.event_type ? (
+          <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]">
+            {ev.event_type.name}
+          </span>
+        ) : (
+          <span className="text-xs text-slate-400">—</span>
+        ),
+    },
+    {
+      key: 'schedule',
+      header: 'Schedule',
+      className: 'text-xs text-slate-600 dark:text-slate-300',
+      render: (ev) => formatDateTimeRange(ev.start_at, ev.end_at, ev.is_all_day),
+    },
+    {
+      key: 'location',
+      header: 'Location',
+      className: 'text-xs text-slate-600 dark:text-slate-300',
+      render: (ev) => ev.location ?? '—',
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -158,6 +251,12 @@ export default function EventsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <TableActionsMenu
+            selectedCount={selectedIds.length}
+            actions={tableActions}
+            onClear={() => setSelectedIds([])}
+            disabled={acting}
+          />
           <button
             type="button"
             onClick={reload}
@@ -259,101 +358,19 @@ export default function EventsPage() {
       </div>
 
       {/* Events Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-white/[0.08]">
-            <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#080F1F]/60 dark:text-slate-400">
-              <tr>
-                <th className="px-5 py-3.5">Event</th>
-                <th className="px-5 py-3.5">Type</th>
-                <th className="px-5 py-3.5">Schedule</th>
-                <th className="px-5 py-3.5">Location</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    Loading events...
-                  </td>
-                </tr>
-              ) : filteredEvents.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    No events found. Click &quot;+ Add Event&quot; to create one.
-                  </td>
-                </tr>
-              ) : (
-                filteredEvents.map((ev) => (
-                  <tr
-                    key={ev.id}
-                    className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.03]"
-                  >
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-start gap-3">
-                        <span
-                          className="mt-1 h-3 w-3 shrink-0 rounded-full"
-                          style={{ backgroundColor: ev.color || '#2563EB' }}
-                        />
-                        <div className="min-w-0">
-                          <div className="font-medium text-slate-900 dark:text-[#F1F5F9]">
-                            {ev.title}
-                          </div>
-                          {ev.description && (
-                            <div className="truncate text-xs text-slate-500 dark:text-slate-400">
-                              {ev.description}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      {ev.event_type ? (
-                        <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]">
-                          {ev.event_type.name}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-400">—</span>
-                      )}
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-                      {formatDateTimeRange(ev.start_at, ev.end_at, ev.is_all_day)}
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-                      {ev.location ?? '—'}
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(ev)}
-                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:text-slate-200 dark:hover:bg-white/[0.06]"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(ev)}
-                          className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={filteredEvents}
+        columns={columns}
+        loading={loading}
+        loadingText="Loading events..."
+        emptyText='No events found. Click "+ Add Event" to create one.'
+        selectedIds={selectedIds}
+        onSelectedIdsChange={setSelectedIds}
+        onRowClick={openEdit}
+        onReorder={(fromId, toId) =>
+          setEvents((prev) => reorderList(prev, fromId, toId))
+        }
+      />
 
       {/* Add / Edit Event Modal */}
       {showModal && (

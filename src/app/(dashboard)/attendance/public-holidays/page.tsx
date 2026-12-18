@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { Select } from '@/components/ui/Select';
 import { YearHolidayCalendar } from '@/features/attendance/components/YearHolidayCalendar';
 import {
+  eventApi,
   holidayCalendarApi,
+  type EventResponse,
   type HolidayCalendarResponse,
   type HolidayPresetItem,
 } from '@/services/attendance';
@@ -35,6 +37,7 @@ function getSundayStr(d: Date): string {
 
 export default function EmployeePublicHolidaysPage() {
   const [holidays, setHolidays] = useState<HolidayCalendarResponse[]>([]);
+  const [events, setEvents] = useState<EventResponse[]>([]);
   const [khmerPresets, setKhmerPresets] = useState<HolidayPresetItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -51,11 +54,13 @@ export default function EmployeePublicHolidaysPage() {
     Promise.all([
       holidayCalendarApi.list({ limit: 200, holiday_type: 'public' }),
       holidayCalendarApi.getKhmerPresets(selectedYear).catch(() => ({ data: [] })),
+      eventApi.list({ limit: 200 }).catch(() => ({ data: [] })),
     ])
-      .then(([res, presetsRes]) => {
+      .then(([res, presetsRes, eventsRes]) => {
         if (!active) return;
         setHolidays(res.data ?? []);
         setKhmerPresets(presetsRes.data ?? []);
+        setEvents(eventsRes.data ?? []);
         setError(null);
       })
       .catch((err) => {
@@ -268,6 +273,7 @@ export default function EmployeePublicHolidaysPage() {
           selectedMonth={viewMode === 'month' ? selectedMonth : null}
           weekStartDate={weekStartDate}
           holidays={holidays}
+          events={events}
           khmerPresets={khmerPresets}
           khmerCalendar={khmerCalendar}
           readOnly

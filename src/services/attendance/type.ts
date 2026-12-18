@@ -521,3 +521,38 @@ export interface CheckInLocationListParams {
   department_id?: string;
   is_active?: boolean;
 }
+
+export interface AttendanceSettingResponse {
+  id: string;
+  branch_id: string | null;
+  require_gps: boolean;
+  enforce_geofence: boolean;
+  allow_remote_check_in: boolean;
+  allow_mobile_check_in: boolean;
+  allow_web_check_in: boolean;
+  default_work_schedule_id: string | null;
+  default_grace_minutes: number;
+  auto_check_out_enabled: boolean;
+  auto_check_out_time: string | null;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AttendanceSettingCreateRequest {
+  branch_id?: string | null;
+  require_gps?: boolean;
+  enforce_geofence?: boolean;
+  allow_remote_check_in?: boolean;
+  allow_mobile_check_in?: boolean;
+  allow_web_check_in?: boolean;
+  default_work_schedule_id?: string | null;
+  default_grace_minutes?: number;
+  auto_check_out_enabled?: boolean;
+  auto_check_out_time?: string | null;
+  is_active?: boolean;
+}
+
+export type AttendanceSettingUpdateRequest = AttendanceSettingCreateRequest;

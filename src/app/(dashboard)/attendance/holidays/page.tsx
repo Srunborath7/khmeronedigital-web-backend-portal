@@ -1,6 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  DataTable,
+  TableActionsMenu,
+  reorderList,
+  type DataTableColumn,
+  type TableActionItem,
+} from '@/components/ui/DataTable';
 import { Select } from '@/components/ui/Select';
 import { EventFormModal } from '@/features/attendance/components/EventFormModal';
 import { YearHolidayCalendar } from '@/features/attendance/components/YearHolidayCalendar';
@@ -82,6 +89,8 @@ export default function HolidaysPage() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<HolidayCalendarResponse | null>(null);
   const [saving, setSaving] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [acting, setActing] = useState(false);
 
   const [name, setName] = useState('');
   const [holidayDate, setHolidayDate] = useState('');
@@ -115,6 +124,7 @@ export default function HolidaysPage() {
   const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setSelectedIds([]);
     try {
       const data = await fetchHolidays();
       setHolidays(data.holidays);
@@ -264,18 +274,102 @@ export default function HolidaysPage() {
     }
   }
 
-  async function handleDelete(item: HolidayCalendarResponse) {
+  async function handleDeleteSelected() {
+    if (selectedIds.length === 0) return;
+    setActing(true);
     try {
-      await holidayCalendarApi.remove(item.id);
-      toast.success('Holiday deleted', item.name);
-      await reload();
-    } catch (err) {
-      toast.error(
-        'Delete failed',
-        err instanceof ApiError ? err.message : 'Unable to delete holiday.'
+      const results = await Promise.allSettled(
+        selectedIds.map((id) => holidayCalendarApi.remove(id))
       );
+      const succeeded = results.filter((r) => r.status === 'fulfilled').length;
+      const failed = results.length - succeeded;
+      if (succeeded > 0) {
+        toast.success(
+          'Holidays deleted',
+          `${succeeded} holiday${succeeded > 1 ? 's' : ''} deleted.`
+        );
+      }
+      if (failed > 0) {
+        toast.error(
+          'Some deletes failed',
+          `${failed} holiday${failed > 1 ? 's' : ''} could not be deleted.`
+        );
+      }
+      await reload();
+    } finally {
+      setActing(false);
     }
   }
+
+  const tableActions: TableActionItem[] = [
+    ...(selectedIds.length === 1
+      ? [
+          {
+            label: 'Edit',
+            onClick: () => {
+              const target = holidays.find((h) => h.id === selectedIds[0]);
+              if (target) openEdit(target);
+            },
+          },
+        ]
+      : []),
+    {
+      label: selectedIds.length > 1 ? `Delete (${selectedIds.length})` : 'Delete',
+      destructive: true,
+      disabled: acting,
+      onClick: handleDeleteSelected,
+    },
+  ];
+
+  const columns: DataTableColumn<HolidayCalendarResponse>[] = [
+    {
+      key: 'holiday',
+      header: 'Holiday',
+      render: (item) => (
+        <div>
+          <div className="font-medium text-slate-900 dark:text-[#F1F5F9]">
+            {item.name}
+          </div>
+          {item.description && (
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {item.description}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'date',
+      header: 'Date',
+      className: 'font-mono text-xs text-slate-700 dark:text-slate-300',
+      render: (item) => item.holiday_date,
+    },
+    {
+      key: 'type',
+      header: 'Type',
+      render: (item) => (
+        <span
+          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
+            TYPE_BADGE[item.holiday_type]
+          }`}
+        >
+          {item.holiday_type}
+        </span>
+      ),
+    },
+    {
+      key: 'paid',
+      header: 'Paid',
+      className: 'text-xs text-slate-600 dark:text-slate-300',
+      render: (item) => (item.is_paid ? 'Yes' : 'No'),
+    },
+    {
+      key: 'recurring',
+      header: 'Recurring',
+      className: 'text-xs text-slate-600 dark:text-slate-300',
+      render: (item) => (item.is_recurring ? 'Annual' : 'One-time'),
+    },
+  ];
 
   async function handleImportCambodiaHolidays() {
     setImportingKh(true);
@@ -502,6 +596,12 @@ export default function HolidaysPage() {
           >
             {loading ? 'Refreshing...' : 'Refresh'}
           </button>
+          <TableActionsMenu
+            selectedCount={selectedIds.length}
+            actions={tableActions}
+            onClear={() => setSelectedIds([])}
+            disabled={acting}
+          />
           <button
             type="button"
             onClick={() => openCreate()}
@@ -717,97 +817,19 @@ export default function HolidaysPage() {
         />
       ) : (
         /* Holidays Table */
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-white/[0.08]">
-            <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#080F1F]/60 dark:text-slate-400">
-              <tr>
-                <th className="px-5 py-3.5">Holiday</th>
-                <th className="px-5 py-3.5">Date</th>
-                <th className="px-5 py-3.5">Type</th>
-                <th className="px-5 py-3.5">Paid</th>
-                <th className="px-5 py-3.5">Recurring</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    Loading holidays...
-                  </td>
-                </tr>
-              ) : filteredHolidays.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    No holidays found. Click &quot;+ Add Holiday&quot; to create one.
-                  </td>
-                </tr>
-              ) : (
-                filteredHolidays.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.03]"
-                  >
-                    <td className="px-5 py-3.5">
-                      <div className="font-medium text-slate-900 dark:text-[#F1F5F9]">
-                        {item.name}
-                      </div>
-                      {item.description && (
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
-                          {item.description}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-5 py-3.5 font-mono text-xs text-slate-700 dark:text-slate-300">
-                      {item.holiday_date}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
-                          TYPE_BADGE[item.holiday_type]
-                        }`}
-                      >
-                        {item.holiday_type}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-                      {item.is_paid ? 'Yes' : 'No'}
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-                      {item.is_recurring ? 'Annual' : 'One-time'}
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(item)}
-                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:text-slate-200 dark:hover:bg-white/[0.06]"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(item)}
-                          className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-        </div>
+        <DataTable
+          rows={filteredHolidays}
+          columns={columns}
+          loading={loading}
+          loadingText="Loading holidays..."
+          emptyText='No holidays found. Click "+ Add Holiday" to create one.'
+          selectedIds={selectedIds}
+          onSelectedIdsChange={setSelectedIds}
+          onRowClick={openEdit}
+          onReorder={(fromId, toId) =>
+            setHolidays((prev) => reorderList(prev, fromId, toId))
+          }
+        />
       )}
       {/* Date Action Chooser Modal: Add Company Event or Add/Edit Holiday */}
       {dateAction && (
