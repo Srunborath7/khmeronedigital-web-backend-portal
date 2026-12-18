@@ -20,6 +20,12 @@ const ORG_MODULES = [
     href: '/organization/branch',
     icon: 'building' as const,
   },
+  {
+    title: 'Warehouse',
+    description: 'Configure office warehouses, addresses, and regional locations.',
+    href: '/organization/warehouse',
+    icon: 'building' as const,
+  },
 ];
 
 export default function OrganizationPage() {

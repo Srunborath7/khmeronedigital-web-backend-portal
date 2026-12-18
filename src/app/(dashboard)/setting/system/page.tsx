@@ -703,7 +703,7 @@ export default function SystemSettingsPage() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Link
-                  href="/attendance/leave-types"
+                  href="/attendance/settings"
                   className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-primary/40 dark:border-white/[0.08] dark:bg-[#080F1F]/60"
                 >
                   <div className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">

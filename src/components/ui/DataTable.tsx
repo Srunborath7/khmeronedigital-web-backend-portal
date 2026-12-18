@@ -21,6 +21,125 @@ interface DataTableProps<T extends { id: string }> {
   onReorder?: (fromId: string, toId: string) => void;
 }
 
+export interface ColumnOption {
+  key: string;
+  label: string;
+}
+
+interface ColumnVisibilityMenuProps {
+  columns: ColumnOption[];
+  visibleKeys: string[];
+  onChange: (keys: string[]) => void;
+}
+
+export function ColumnVisibilityMenu({
+  columns,
+  visibleKeys,
+  onChange,
+}: ColumnVisibilityMenuProps) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  function toggleKey(key: string) {
+    if (visibleKeys.includes(key)) {
+      if (visibleKeys.length <= 1) return;
+      onChange(visibleKeys.filter((k) => k !== key));
+    } else {
+      onChange([...visibleKeys, key]);
+    }
+  }
+
+  const allKeys = columns.map((c) => c.key);
+  const hasHidden = visibleKeys.length < columns.length;
+
+  return (
+    <div ref={menuRef} className="relative inline-block">
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((v) => !v);
+        }}
+        title="Show / hide columns"
+        aria-label="Show or hide columns"
+        aria-expanded={open}
+        className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition ${
+          open || hasHidden
+            ? 'border-primary/40 bg-primary/10 text-primary dark:border-[#22D3EE]/40 dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]'
+            : 'border-transparent text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.08] dark:hover:text-slate-200'
+        }`}
+      >
+        <svg
+          className="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <path d="M12 3v18" />
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <path d="M3 9h18" />
+        </svg>
+      </button>
+
+      {open && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute right-0 top-full z-50 mt-1.5 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-cyan-500/20 dark:bg-[#111C35]"
+        >
+          <div className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <span>Columns</span>
+            {hasHidden && (
+              <button
+                type="button"
+                onClick={() => onChange(allKeys)}
+                className="text-[10px] font-semibold text-primary hover:underline dark:text-[#22D3EE]"
+              >
+                Show all
+              </button>
+            )}
+          </div>
+          <div className="mt-0.5 max-h-60 space-y-0.5 overflow-y-auto">
+            {columns.map((col) => {
+              const checked = visibleKeys.includes(col.key);
+              const disabled = checked && visibleKeys.length <= 1;
+              return (
+                <label
+                  key={col.key}
+                  className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition ${
+                    disabled
+                      ? 'cursor-not-allowed opacity-60'
+                      : 'hover:bg-slate-50 dark:hover:bg-white/[0.06]'
+                  } text-slate-700 dark:text-slate-200`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={disabled}
+                    onChange={() => toggleKey(col.key)}
+                    className="h-3.5 w-3.5 rounded border-slate-300 text-primary focus:ring-primary"
+                  />
+                  <span className="truncate">{col.label}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function DataTable<T extends { id: string }>({
   rows,
   columns,
@@ -34,6 +153,12 @@ export function DataTable<T extends { id: string }>({
 }: DataTableProps<T>) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [hiddenKeys, setHiddenKeys] = useState<string[]>([]);
+
+  const visibleKeys = columns
+    .map((c) => c.key)
+    .filter((k) => !hiddenKeys.includes(k));
+  const visibleColumns = columns.filter((c) => visibleKeys.includes(c.key));
 
   const allSelected =
     rows.length > 0 && rows.every((r) => selectedIds.includes(r.id));
@@ -54,11 +179,24 @@ export function DataTable<T extends { id: string }>({
     );
   }
 
-  const colSpan = columns.length + 1;
+  const colSpan = visibleColumns.length + 2;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-      <div className="overflow-x-auto">
+    <div className="relative rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
+      <div className="absolute right-2.5 top-2 z-20">
+        <ColumnVisibilityMenu
+          columns={columns.map((c) => ({ key: c.key, label: c.header }))}
+          visibleKeys={visibleKeys}
+          onChange={(nextVisible) =>
+            setHiddenKeys(
+              columns
+                .map((c) => c.key)
+                .filter((k) => !nextVisible.includes(k))
+            )
+          }
+        />
+      </div>
+      <div className="overflow-x-auto rounded-2xl">
         <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-white/[0.08]">
           <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#080F1F]/60 dark:text-slate-400">
             <tr>
@@ -71,11 +209,12 @@ export function DataTable<T extends { id: string }>({
                   className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                 />
               </th>
-              {columns.map((col) => (
+              {visibleColumns.map((col) => (
                 <th key={col.key} className={`px-5 py-3.5 ${col.className ?? ''}`}>
                   {col.header}
                 </th>
               ))}
+              <th className="w-10 px-2 py-3.5" aria-hidden="true" />
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -170,11 +309,12 @@ export function DataTable<T extends { id: string }>({
                         />
                       </div>
                     </td>
-                    {columns.map((col) => (
+                    {visibleColumns.map((col) => (
                       <td key={col.key} className={`px-5 py-3.5 ${col.className ?? ''}`}>
                         {col.render(row)}
                       </td>
                     ))}
+                    <td className="w-10 px-2 py-3.5" />
                   </tr>
                 );
               })

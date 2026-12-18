@@ -5,6 +5,18 @@ import type {
   CompanyListParams,
   CompanyResponse,
   CompanyUpdateRequest,
+  WarehouseCreateRequest,
+  WarehouseListParams,
+  WarehouseResponse,
+  WarehouseUpdateRequest,
+  BranchCreateRequest,
+  BranchListParams,
+  BranchResponse,
+  BranchUpdateRequest,
+  DepartmentCreateRequest,
+  DepartmentListParams,
+  DepartmentResponse,
+  DepartmentUpdateRequest,
 } from './type';
 
 const CORE_BASE_URL = (
@@ -14,6 +26,18 @@ const CORE_BASE_URL = (
 const COMPANY_PREFIX = CORE_BASE_URL
   ? `${CORE_BASE_URL}/api/v1/companies`
   : '/api/v1/companies';
+
+const WAREHOUSE_PREFIX = CORE_BASE_URL
+  ? `${CORE_BASE_URL}/api/v1/warehouses`
+  : '/api/v1/warehouses';
+
+const BRANCH_PREFIX = CORE_BASE_URL
+  ? `${CORE_BASE_URL}/api/v1/branches`
+  : '/api/v1/branches';
+
+const DEPARTMENT_PREFIX = CORE_BASE_URL
+  ? `${CORE_BASE_URL}/api/v1/departments`
+  : '/api/v1/departments';
 
 function buildCompanyQuery(params?: CompanyListParams): string {
   if (!params) return '';
@@ -62,6 +86,131 @@ export const companyApi = {
   },
 };
 
+function buildWarehouseQuery(params?: WarehouseListParams): string {
+  if (!params) return '';
+  const searchParams = new URLSearchParams();
+  if (params.skip !== undefined) searchParams.set('skip', String(params.skip));
+  if (params.limit !== undefined) searchParams.set('limit', String(params.limit));
+  if (params.is_active !== undefined) {
+    searchParams.set('is_active', String(params.is_active));
+  }
+  if (params.branch_id) searchParams.set('branch_id', params.branch_id);
+  if (params.company_id) searchParams.set('company_id', params.company_id);
+  if (params.warehouse_type) searchParams.set('warehouse_type', params.warehouse_type);
+  const query = searchParams.toString();
+  return query ? `?${query}` : '';
+}
+
+export const warehouseApi = {
+  /** Create a new warehouse. */
+  create(payload: WarehouseCreateRequest): Promise<ApiResponse<WarehouseResponse>> {
+    return http.post<ApiResponse<WarehouseResponse>>(WAREHOUSE_PREFIX, payload);
+  },
+
+  /** List warehouses with optional filters. */
+  list(params?: WarehouseListParams): Promise<ApiResponse<WarehouseResponse[]>> {
+    return http.get<ApiResponse<WarehouseResponse[]>>(
+      `${WAREHOUSE_PREFIX}${buildWarehouseQuery(params)}`
+    );
+  },
+
+  /** Fetch a single warehouse by ID. */
+  getById(warehouseId: string): Promise<ApiResponse<WarehouseResponse>> {
+    return http.get<ApiResponse<WarehouseResponse>>(`${WAREHOUSE_PREFIX}/${warehouseId}`);
+  },
+
+  /** Partially update a warehouse. */
+  update(
+    warehouseId: string,
+    payload: WarehouseUpdateRequest
+  ): Promise<ApiResponse<WarehouseResponse>> {
+    return http.patch<ApiResponse<WarehouseResponse>>(
+      `${WAREHOUSE_PREFIX}/${warehouseId}`,
+      payload
+    );
+  },
+
+  /** Delete a warehouse. */
+  remove(warehouseId: string): Promise<void> {
+    return http.delete<void>(`${WAREHOUSE_PREFIX}/${warehouseId}`);
+  },
+};
+
+export const branchApi = {
+  /** Create a new branch. */
+  create(payload: BranchCreateRequest): Promise<ApiResponse<BranchResponse>> {
+    return http.post<ApiResponse<BranchResponse>>(BRANCH_PREFIX, payload);
+  },
+
+  /** List branches with optional pagination and active filter. */
+  list(params?: BranchListParams): Promise<ApiResponse<BranchResponse[]>> {
+    return http.get<ApiResponse<BranchResponse[]>>(
+      `${BRANCH_PREFIX}${buildCompanyQuery(params)}`
+    );
+  },
+
+  /** Fetch a single branch by ID. */
+  getById(branchId: string): Promise<ApiResponse<BranchResponse>> {
+    return http.get<ApiResponse<BranchResponse>>(`${BRANCH_PREFIX}/${branchId}`);
+  },
+
+  /** Partially update a branch. */
+  update(
+    branchId: string,
+    payload: BranchUpdateRequest
+  ): Promise<ApiResponse<BranchResponse>> {
+    return http.patch<ApiResponse<BranchResponse>>(
+      `${BRANCH_PREFIX}/${branchId}`,
+      payload
+    );
+  },
+
+  /** Delete a branch. */
+  remove(branchId: string): Promise<void> {
+    return http.delete<void>(`${BRANCH_PREFIX}/${branchId}`);
+  },
+};
+
+export const departmentApi = {
+  /** Create a new department. */
+  create(payload: DepartmentCreateRequest): Promise<ApiResponse<DepartmentResponse>> {
+    return http.post<ApiResponse<DepartmentResponse>>(DEPARTMENT_PREFIX, payload);
+  },
+
+  /** List departments with optional pagination and active filter. */
+  list(params?: DepartmentListParams): Promise<ApiResponse<DepartmentResponse[]>> {
+    return http.get<ApiResponse<DepartmentResponse[]>>(
+      `${DEPARTMENT_PREFIX}${buildCompanyQuery(params)}`
+    );
+  },
+
+  /** Fetch a single department by ID. */
+  getById(departmentId: string): Promise<ApiResponse<DepartmentResponse>> {
+    return http.get<ApiResponse<DepartmentResponse>>(
+      `${DEPARTMENT_PREFIX}/${departmentId}`
+    );
+  },
+
+  /** Partially update a department. */
+  update(
+    departmentId: string,
+    payload: DepartmentUpdateRequest
+  ): Promise<ApiResponse<DepartmentResponse>> {
+    return http.patch<ApiResponse<DepartmentResponse>>(
+      `${DEPARTMENT_PREFIX}/${departmentId}`,
+      payload
+    );
+  },
+
+  /** Delete a department. */
+  remove(departmentId: string): Promise<void> {
+    return http.delete<void>(`${DEPARTMENT_PREFIX}/${departmentId}`);
+  },
+};
+
 export const organizationApi = {
   company: companyApi,
+  branch: branchApi,
+  department: departmentApi,
+  warehouse: warehouseApi,
 };

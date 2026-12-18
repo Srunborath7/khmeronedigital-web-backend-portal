@@ -10,6 +10,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ColumnVisibilityMenu } from "@/components/ui/DataTable";
 import {
   OdooSearchBar,
   type SearchFacet,
@@ -85,6 +86,14 @@ export default function OvertimeRequestsPage() {
 
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [visibleCols, setVisibleCols] = useState<string[]>([
+    "employee",
+    "date_time",
+    "type_reason",
+    "hours",
+    "status",
+  ]);
+  const showCol = (key: string) => visibleCols.includes(key);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -675,53 +684,64 @@ export default function OvertimeRequestsPage() {
             </span>
           </div>
         </td>
-        <td className="px-5 py-3.5">
-          <div className="font-medium text-slate-900 dark:text-[#F1F5F9]">
-            {emp
-              ? `${emp.first_name} ${emp.last_name}`
-              : req.employee_id.slice(0, 8)}
-          </div>
-          {emp?.employee_code && (
-            <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
-              {emp.employee_code}
+        {showCol("employee") && (
+          <td className="px-5 py-3.5">
+            <div className="font-medium text-slate-900 dark:text-[#F1F5F9]">
+              {emp
+                ? `${emp.first_name} ${emp.last_name}`
+                : req.employee_id.slice(0, 8)}
             </div>
-          )}
-        </td>
-        <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-          <div className="font-mono font-medium text-slate-800 dark:text-slate-200">
-            {req.overtime_date}
-          </div>
-          <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-            {formatTimeShort(req.start_time)} → {formatTimeShort(req.end_time)}
-          </div>
-        </td>
-        <td className="px-5 py-3.5">
-          <span
-            className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${TYPE_BADGE[req.overtime_type]}`}
-          >
-            {req.overtime_type} ({req.multiplier}x)
-          </span>
-          {req.reason && (
-            <div className="mt-1 max-w-xs truncate text-xs text-slate-500 dark:text-slate-400">
-              {req.reason}
+            {emp?.employee_code && (
+              <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                {emp.employee_code}
+              </div>
+            )}
+          </td>
+        )}
+        {showCol("date_time") && (
+          <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
+            <div className="font-mono font-medium text-slate-800 dark:text-slate-200">
+              {req.overtime_date}
             </div>
-          )}
-        </td>
-        <td className="px-5 py-3.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
-          {Number(req.total_hours).toFixed(2)}h
-        </td>
-        <td className="px-5 py-3.5">
-          <span
-            className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${STATUS_BADGE[req.status]}`}
-          >
-            {req.status}
-          </span>
-          {req.review_note && (
-            <div className="mt-0.5 max-w-[160px] truncate text-[10px] text-slate-500 dark:text-slate-400">
-              {req.review_note}
+            <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+              {formatTimeShort(req.start_time)} → {formatTimeShort(req.end_time)}
             </div>
-          )}
-        </td>
+          </td>
+        )}
+        {showCol("type_reason") && (
+          <td className="px-5 py-3.5">
+            <span
+              className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${TYPE_BADGE[req.overtime_type]}`}
+            >
+              {req.overtime_type} ({req.multiplier}x)
+            </span>
+            {req.reason && (
+              <div className="mt-1 max-w-xs truncate text-xs text-slate-500 dark:text-slate-400">
+                {req.reason}
+              </div>
+            )}
+          </td>
+        )}
+        {showCol("hours") && (
+          <td className="px-5 py-3.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+            {Number(req.total_hours).toFixed(2)}h
+          </td>
+        )}
+        {showCol("status") && (
+          <td className="px-5 py-3.5">
+            <span
+              className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${STATUS_BADGE[req.status]}`}
+            >
+              {req.status}
+            </span>
+            {req.review_note && (
+              <div className="mt-0.5 max-w-[160px] truncate text-[10px] text-slate-500 dark:text-slate-400">
+                {req.review_note}
+              </div>
+            )}
+          </td>
+        )}
+        <td className="w-10 px-2 py-3.5" />
       </tr>
     );
   }
@@ -1177,8 +1197,21 @@ export default function OvertimeRequestsPage() {
           </div>
         )
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-          <div className="overflow-x-auto">
+        <div className="relative rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
+          <div className="absolute right-2.5 top-2 z-20">
+            <ColumnVisibilityMenu
+              columns={[
+                { key: "employee", label: "Employee" },
+                { key: "date_time", label: "Date & Time" },
+                { key: "type_reason", label: "Type & Reason" },
+                { key: "hours", label: "Hours" },
+                { key: "status", label: "Status" },
+              ]}
+              visibleKeys={visibleCols}
+              onChange={setVisibleCols}
+            />
+          </div>
+          <div className="overflow-x-auto rounded-2xl">
             <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-white/[0.08]">
               <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#080F1F]/60 dark:text-slate-400">
                 <tr>
@@ -1191,11 +1224,12 @@ export default function OvertimeRequestsPage() {
                       className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                     />
                   </th>
-                  <th className="px-5 py-3.5">Employee</th>
-                  <th className="px-5 py-3.5">Date & Time</th>
-                  <th className="px-5 py-3.5">Type & Reason</th>
-                  <th className="px-5 py-3.5">Hours</th>
-                  <th className="px-5 py-3.5">Status</th>
+                  {showCol("employee") && <th className="px-5 py-3.5">Employee</th>}
+                  {showCol("date_time") && <th className="px-5 py-3.5">Date & Time</th>}
+                  {showCol("type_reason") && <th className="px-5 py-3.5">Type & Reason</th>}
+                  {showCol("hours") && <th className="px-5 py-3.5">Hours</th>}
+                  {showCol("status") && <th className="px-5 py-3.5">Status</th>}
+                  <th className="w-10 px-2 py-3.5" aria-hidden="true" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
