@@ -73,6 +73,7 @@ export interface AuthAccountResponse {
   company_code: string | null;
   is_active: boolean;
   is_verified: boolean;
+  permissions?: string[];
   last_login_at: string | null;
   created_at: string;
   updated_at: string;

@@ -1,6 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  DataTable,
+  TableActionsMenu,
+  reorderList,
+  type DataTableColumn,
+  type TableActionItem,
+} from '@/components/ui/DataTable';
 import { Select } from '@/components/ui/Select';
 import {
   attendanceApi,
@@ -73,6 +80,8 @@ export default function AttendanceLogsPage() {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
   const [note, setNote] = useState('');
   const [acting, setActing] = useState<'in' | 'out' | 'manual' | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   // Manual Entry fields
   const [manualDate, setManualDate] = useState(() =>
@@ -102,6 +111,7 @@ export default function AttendanceLogsPage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setSelectedIds([]);
     try {
       const data = await fetchAttendanceData();
       setAttendances(data.attendances);
@@ -281,18 +291,154 @@ export default function AttendanceLogsPage() {
     }
   }
 
-  async function handleDelete(item: AttendanceResponse) {
+  async function handleDeleteSelected() {
+    if (selectedIds.length === 0) return;
+    setBulkDeleting(true);
     try {
-      await attendanceApi.remove(item.id);
-      toast.success('Attendance deleted');
-      await loadAll();
-    } catch (err) {
-      toast.error(
-        'Delete failed',
-        err instanceof ApiError ? err.message : 'Unable to delete record.'
+      const results = await Promise.allSettled(
+        selectedIds.map((id) => attendanceApi.remove(id))
       );
+      const succeeded = results.filter((r) => r.status === 'fulfilled').length;
+      const failed = results.length - succeeded;
+      if (succeeded > 0) {
+        toast.success(
+          'Attendance deleted',
+          `${succeeded} record${succeeded > 1 ? 's' : ''} removed.`
+        );
+      }
+      if (failed > 0) {
+        toast.error(
+          'Some deletes failed',
+          `${failed} record${failed > 1 ? 's' : ''} could not be deleted.`
+        );
+      }
+      await loadAll();
+    } finally {
+      setBulkDeleting(false);
     }
   }
+
+  const tableActions: TableActionItem[] = [
+    {
+      label: selectedIds.length > 1 ? `Delete (${selectedIds.length})` : 'Delete',
+      destructive: true,
+      disabled: bulkDeleting,
+      onClick: handleDeleteSelected,
+    },
+  ];
+
+  const columns: DataTableColumn<AttendanceResponse>[] = [
+    {
+      key: 'employee',
+      header: 'Employee',
+      render: (item) => {
+        const emp = employeeMap.get(item.employee_id);
+        const fullName = emp
+          ? `${emp.first_name} ${emp.last_name}`
+          : item.employee_id;
+        const initials = emp
+          ? `${emp.first_name[0] ?? ''}${emp.last_name[0] ?? ''}`.toUpperCase()
+          : 'EM';
+
+        return (
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xs font-semibold text-primary ring-1 ring-primary/20 dark:bg-[#06B6D4]/15 dark:text-[#22D3EE] dark:ring-[#22D3EE]/25">
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <div className="truncate font-medium text-slate-900 dark:text-[#F1F5F9]">
+                {fullName}
+              </div>
+              {emp && (
+                <div className="text-xs text-slate-500 dark:text-slate-400">
+                  {emp.employee_code}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'date',
+      header: 'Date',
+      className: 'font-mono text-xs text-slate-600 dark:text-slate-300',
+      render: (item) => item.attendance_date,
+    },
+    {
+      key: 'schedule',
+      header: 'Schedule',
+      className: 'text-xs text-slate-600 dark:text-slate-300',
+      render: (item) => item.work_schedule?.name ?? 'Default',
+    },
+    {
+      key: 'check_in',
+      header: 'Check In',
+      className: 'text-xs',
+      render: (item) => (
+        <div>
+          <div className="font-mono font-medium text-slate-900 dark:text-[#F1F5F9]">
+            {formatTime(item.check_in_at)}
+          </div>
+          <div className="text-[11px] capitalize text-slate-400">
+            {item.check_in_source}
+            {item.late_minutes > 0 && (
+              <span className="ml-1.5 text-amber-600 dark:text-amber-400">
+                +{item.late_minutes}m late
+              </span>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'check_out',
+      header: 'Check Out',
+      className: 'text-xs',
+      render: (item) => (
+        <div>
+          <div className="font-mono font-medium text-slate-900 dark:text-[#F1F5F9]">
+            {formatTime(item.check_out_at)}
+          </div>
+          {item.early_leave_minutes > 0 && (
+            <div className="text-[11px] text-amber-600 dark:text-amber-400">
+              -{item.early_leave_minutes}m early
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'worked',
+      header: 'Worked',
+      className: 'text-xs',
+      render: (item) => (
+        <div>
+          <div className="font-medium tabular-nums text-slate-900 dark:text-[#F1F5F9]">
+            {formatDuration(item.worked_minutes)}
+          </div>
+          {item.overtime_minutes > 0 && (
+            <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
+              +{formatDuration(item.overtime_minutes)} OT
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (item) => (
+        <span
+          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
+            STATUS_BADGE[item.status]
+          }`}
+        >
+          {item.status.replace(/_/g, ' ')}
+        </span>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -308,6 +454,12 @@ export default function AttendanceLogsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <TableActionsMenu
+            selectedCount={selectedIds.length}
+            actions={tableActions}
+            onClear={() => setSelectedIds([])}
+            disabled={bulkDeleting}
+          />
           <button
             type="button"
             onClick={loadAll}
@@ -453,137 +605,18 @@ export default function AttendanceLogsPage() {
       </div>
 
       {/* Attendance Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-white/[0.08]">
-            <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#080F1F]/60 dark:text-slate-400">
-              <tr>
-                <th className="px-5 py-3.5">Employee</th>
-                <th className="px-5 py-3.5">Date</th>
-                <th className="px-5 py-3.5">Schedule</th>
-                <th className="px-5 py-3.5">Check In</th>
-                <th className="px-5 py-3.5">Check Out</th>
-                <th className="px-5 py-3.5">Worked</th>
-                <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    Loading attendance records...
-                  </td>
-                </tr>
-              ) : filteredAttendances.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    No attendance records found. Click &quot;+ Add Attendance&quot; to record check-in/out.
-                  </td>
-                </tr>
-              ) : (
-                filteredAttendances.map((item) => {
-                  const emp = employeeMap.get(item.employee_id);
-                  const fullName = emp
-                    ? `${emp.first_name} ${emp.last_name}`
-                    : item.employee_id;
-                  const initials = emp
-                    ? `${emp.first_name[0] ?? ''}${emp.last_name[0] ?? ''}`.toUpperCase()
-                    : 'EM';
-
-                  return (
-                    <tr
-                      key={item.id}
-                      className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.03]"
-                    >
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xs font-semibold text-primary ring-1 ring-primary/20 dark:bg-[#06B6D4]/15 dark:text-[#22D3EE] dark:ring-[#22D3EE]/25">
-                            {initials}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="truncate font-medium text-slate-900 dark:text-[#F1F5F9]">
-                              {fullName}
-                            </div>
-                            {emp && (
-                              <div className="text-xs text-slate-500 dark:text-slate-400">
-                                {emp.employee_code}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-xs text-slate-600 dark:text-slate-300">
-                        {item.attendance_date}
-                      </td>
-                      <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-                        {item.work_schedule?.name ?? 'Default'}
-                      </td>
-                      <td className="px-5 py-3.5 text-xs">
-                        <div className="font-mono font-medium text-slate-900 dark:text-[#F1F5F9]">
-                          {formatTime(item.check_in_at)}
-                        </div>
-                        <div className="text-[11px] capitalize text-slate-400">
-                          {item.check_in_source}
-                          {item.late_minutes > 0 && (
-                            <span className="ml-1.5 text-amber-600 dark:text-amber-400">
-                              +{item.late_minutes}m late
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-5 py-3.5 text-xs">
-                        <div className="font-mono font-medium text-slate-900 dark:text-[#F1F5F9]">
-                          {formatTime(item.check_out_at)}
-                        </div>
-                        {item.early_leave_minutes > 0 && (
-                          <div className="text-[11px] text-amber-600 dark:text-amber-400">
-                            -{item.early_leave_minutes}m early
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5 text-xs">
-                        <div className="font-medium tabular-nums text-slate-900 dark:text-[#F1F5F9]">
-                          {formatDuration(item.worked_minutes)}
-                        </div>
-                        {item.overtime_minutes > 0 && (
-                          <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
-                            +{formatDuration(item.overtime_minutes)} OT
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
-                            STATUS_BADGE[item.status]
-                          }`}
-                        >
-                          {item.status.replace(/_/g, ' ')}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(item)}
-                          className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10"
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={filteredAttendances}
+        columns={columns}
+        loading={loading}
+        loadingText="Loading attendance records..."
+        emptyText='No attendance records found. Click "+ Add Attendance" to record check-in/out.'
+        selectedIds={selectedIds}
+        onSelectedIdsChange={setSelectedIds}
+        onReorder={(fromId, toId) =>
+          setAttendances((prev) => reorderList(prev, fromId, toId))
+        }
+      />
 
       {/* Add Attendance Modal */}
       {modalOpen && (

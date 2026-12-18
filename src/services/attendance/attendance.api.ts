@@ -41,6 +41,9 @@ import type {
   CheckInLocationListParams,
   CheckInLocationResponse,
   CheckInLocationUpdateRequest,
+  AttendanceSettingCreateRequest,
+  AttendanceSettingResponse,
+  AttendanceSettingUpdateRequest,
 } from './type';
 
 const ATTENDANCE_BASE_URL = (
@@ -62,6 +65,10 @@ const LEAVE_TYPE_PREFIX = ATTENDANCE_BASE_URL
 const CHECK_IN_LOCATION_PREFIX = ATTENDANCE_BASE_URL
   ? `${ATTENDANCE_BASE_URL}/api/v1/check-in-locations`
   : '/api/v1/check-in-locations';
+
+const ATTENDANCE_SETTING_PREFIX = ATTENDANCE_BASE_URL
+  ? `${ATTENDANCE_BASE_URL}/api/v1/attendance-settings`
+  : '/api/v1/attendance-settings';
 
 const WORK_SCHEDULE_PREFIX = ATTENDANCE_BASE_URL
   ? `${ATTENDANCE_BASE_URL}/api/v1/work-schedules`
@@ -497,5 +504,43 @@ export const checkInLocationApi = {
 
   remove(locationId: string): Promise<void> {
     return http.delete<void>(`${CHECK_IN_LOCATION_PREFIX}/${locationId}`);
+  },
+};
+
+export const attendanceSettingApi = {
+  list(params?: {
+    skip?: number;
+    limit?: number;
+    branch_id?: string;
+    is_active?: boolean;
+  }): Promise<ApiResponse<AttendanceSettingResponse[]>> {
+    return http.get<ApiResponse<AttendanceSettingResponse[]>>(
+      `${ATTENDANCE_SETTING_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getEffective(branchId?: string): Promise<ApiResponse<AttendanceSettingResponse>> {
+    return http.get<ApiResponse<AttendanceSettingResponse>>(
+      `${ATTENDANCE_SETTING_PREFIX}/effective${buildQuery({ branch_id: branchId })}`
+    );
+  },
+
+  create(
+    payload: AttendanceSettingCreateRequest
+  ): Promise<ApiResponse<AttendanceSettingResponse>> {
+    return http.post<ApiResponse<AttendanceSettingResponse>>(
+      ATTENDANCE_SETTING_PREFIX,
+      payload
+    );
+  },
+
+  update(
+    settingId: string,
+    payload: AttendanceSettingUpdateRequest
+  ): Promise<ApiResponse<AttendanceSettingResponse>> {
+    return http.patch<ApiResponse<AttendanceSettingResponse>>(
+      `${ATTENDANCE_SETTING_PREFIX}/${settingId}`,
+      payload
+    );
   },
 };

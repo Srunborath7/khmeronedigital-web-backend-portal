@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { NAV_ITEMS, NAV_SECTIONS } from '@/libs/navigation';
 import { useTranslation } from '@/libs/i18n/text';
+import { canAccessPermission } from '@/libs/permissions';
+import { useAppStore } from '@/stores/useAppStore';
 import { NavIcon } from '@/components/dashboard/DashboardIcons';
 
 interface SidebarProps {
@@ -32,6 +34,7 @@ export function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const { t } = useTranslation();
+  const currentUser = useAppStore((s) => s.currentUser);
   const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({});
 
   function toggleMenu(id: string) {
@@ -79,7 +82,11 @@ export function Sidebar({
         }`}
       >
         {NAV_SECTIONS.map((section) => {
-          const items = NAV_ITEMS.filter((item) => item.section === section.key);
+          const items = NAV_ITEMS.filter(
+            (item) =>
+              item.section === section.key &&
+              canAccessPermission(currentUser, item.requiredPermission)
+          );
           if (items.length === 0) return null;
 
           return (
@@ -93,11 +100,14 @@ export function Sidebar({
               )}
               <div className="space-y-1">
                 {items.map((item) => {
-                  const hasChildren = Boolean(item.children?.length);
-                  const isChildActive =
-                    item.children?.some(
-                      (c) => pathname === c.href || pathname.startsWith(`${c.href}/`)
-                    ) ?? false;
+                  const visibleChildren =
+                    item.children?.filter((c) =>
+                      canAccessPermission(currentUser, c.requiredPermission)
+                    ) ?? [];
+                  const hasChildren = visibleChildren.length > 0;
+                  const isChildActive = visibleChildren.some(
+                    (c) => pathname === c.href || pathname.startsWith(`${c.href}/`)
+                  );
                   const isActive =
                     item.status === 'active' &&
                     (pathname === item.href ||
@@ -193,7 +203,7 @@ export function Sidebar({
                           <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                             {t(`nav.${item.id}`, item.label)}
                           </p>
-                          {item.children!.map((child) => {
+                          {visibleChildren.map((child) => {
                             const childActive =
                               pathname === child.href ||
                               pathname.startsWith(`${child.href}/`);
@@ -224,7 +234,7 @@ export function Sidebar({
 
                       {!collapsed && hasChildren && isExpanded && (
                         <div className="ml-4 space-y-1 border-l border-slate-200 pl-3 dark:border-slate-800">
-                          {item.children!.map((child) => {
+                          {visibleChildren.map((child) => {
                             const childActive =
                               pathname === child.href ||
                               pathname.startsWith(`${child.href}/`);

@@ -16,6 +16,7 @@ export interface NavChildItem {
   icon: NavIconKey;
   status?: ModuleStatus;
   badge?: string;
+  requiredPermission?: string;
 }
 
 export interface NavItemConfig {
@@ -76,12 +77,14 @@ export const NAV_ITEMS: NavItemConfig[] = [
         label: "Public Holidays",
         href: "/attendance/public-holidays",
         icon: "clock",
+        requiredPermission: "holiday_calendar.read",
       },
       {
         id: "attendance-leaves",
         label: "Leave Requests",
         href: "/attendance/leaves",
         icon: "clock",
+        requiredPermission: "leave_request.read",
       },
       {
         id: "attendance-overtime",
@@ -90,6 +93,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
         icon: "clock",
         status: "coming_soon",
         badge: "Soon",
+        requiredPermission: "overtime_request.read",
       },
       {
         id: "attendance-corrections",
@@ -112,12 +116,14 @@ export const NAV_ITEMS: NavItemConfig[] = [
         label: "Attendance Logs",
         href: "/attendance/logs",
         icon: "clock",
+        requiredPermission: "attendances.read",
       },
       {
         id: "attendance-settings",
         label: "Settings",
         href: "/attendance/settings",
         icon: "settings",
+        requiredPermission: "attendance_setting.read",
       },
     ],
   },
@@ -130,18 +136,21 @@ export const NAV_ITEMS: NavItemConfig[] = [
     icon: "activity",
     section: "workspace",
     status: "active",
+    requiredPermission: "holiday_calendar.read",
     children: [
       {
         id: "calendar-holidays",
         label: "Holiday Calendar",
         href: "/attendance/holidays",
         icon: "clock",
+        requiredPermission: "holiday_calendar.read",
       },
       {
         id: "calendar-events-list",
         label: "Company Events",
         href: "/attendance/events",
         icon: "activity",
+        requiredPermission: "event.read",
       },
     ],
   },
@@ -212,12 +221,14 @@ export const NAV_ITEMS: NavItemConfig[] = [
         label: "Admin Users",
         href: "/setting/admin-users",
         icon: "users",
+        requiredPermission: "auth.account.read",
       },
       {
         id: "setting-roles-permissions",
         label: "Roles & Permissions",
         href: "/setting/roles-permissions",
         icon: "shield",
+        requiredPermission: "auth.role.read",
       },
       {
         id: "setting-system",
@@ -252,6 +263,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/attendance/public-holidays": "Public Holidays",
   "/attendance/events": "Events",
   "/attendance/leaves": "Leave Requests",
+  "/attendance/leaves/new": "New Leave Request",
   "/attendance/leave-types": "Leave Types",
   "/attendance/overtime": "Overtime Requests",
   "/attendance/corrections": "Attendance Corrections",

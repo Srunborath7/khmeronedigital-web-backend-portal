@@ -119,6 +119,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           email: me.email ?? tokenUser.email,
           name: me.username || tokenUser.name || me.email?.split('@')[0] || 'Workspace User',
           role: me.role || tokenUser.role,
+          permissions: me.permissions ?? tokenUser.permissions,
           CompanyCode: resolvedCode,
           CompanyName: companyRes?.data?.name ?? null,
         });
