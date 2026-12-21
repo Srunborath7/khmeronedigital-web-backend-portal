@@ -1,4 +1,4 @@
-export { inventorySettingApi, categoryApi } from './inventory.api';
+export { inventorySettingApi, categoryApi, brandApi } from './inventory.api';
 export type {
   CostingMethod,
   InventorySettingResponse,
@@ -8,4 +8,8 @@ export type {
   CategoryCreateRequest,
   CategoryUpdateRequest,
   CategoryListParams,
+  BrandResponse,
+  BrandCreateRequest,
+  BrandUpdateRequest,
+  BrandListParams,
 } from './type';

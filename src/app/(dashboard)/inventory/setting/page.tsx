@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Select } from "@/components/ui/Select";
 import {
+  brandApi,
   categoryApi,
   inventorySettingApi,
+  type BrandResponse,
   type CategoryResponse,
   type CostingMethod,
   type InventorySettingCreateRequest,
@@ -20,7 +22,7 @@ import {
 import { toast } from "@/stores/useToastStore";
 import { ApiError } from "@/types/api.types";
 
-type InventoryTab = "stock" | "sku_barcode" | "tracking" | "categories";
+type InventoryTab = "categories" | "brands" | "stock" | "sku_barcode" | "tracking";
 
 function formatShortDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", {
@@ -79,6 +81,371 @@ function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
   );
 }
 
+interface InlineCatalogItem {
+  id: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+interface InlineCatalogSectionProps {
+  singularLabel: string;
+  subtitle: string;
+  namePlaceholder: string;
+  emptyText: string;
+  items: InlineCatalogItem[];
+  onCreate: (name: string, description: string | null) => Promise<void>;
+  onUpdate: (
+    item: InlineCatalogItem,
+    name: string,
+    description: string | null,
+  ) => Promise<void>;
+  onToggleStatus: (item: InlineCatalogItem) => Promise<void>;
+  onDelete: (item: InlineCatalogItem) => Promise<void>;
+}
+
+function InlineCatalogSection({
+  singularLabel,
+  subtitle,
+  namePlaceholder,
+  emptyText,
+  items,
+  onCreate,
+  onUpdate,
+  onToggleStatus,
+  onDelete,
+}: InlineCatalogSectionProps) {
+  const [newName, setNewName] = useState("");
+  const [newDesc, setNewDesc] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState("");
+  const [editingDesc, setEditingDesc] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function handleAdd() {
+    const trimmed = newName.trim();
+    if (trimmed.length < 2) {
+      toast.error("Invalid name", `${singularLabel} name must be at least 2 characters.`);
+      return;
+    }
+    setAdding(true);
+    try {
+      await onCreate(trimmed, newDesc.trim() || null);
+      setNewName("");
+      setNewDesc("");
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleSaveEdit(item: InlineCatalogItem) {
+    const trimmed = editingName.trim();
+    const nextDesc = editingDesc.trim() || null;
+    if (trimmed.length < 2) {
+      toast.error("Invalid name", `${singularLabel} name must be at least 2 characters.`);
+      return;
+    }
+    if (trimmed === item.name && nextDesc === (item.description ?? null)) {
+      setEditingId(null);
+      return;
+    }
+    setBusyId(item.id);
+    try {
+      await onUpdate(item, trimmed, nextDesc);
+      setEditingId(null);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleStatus(item: InlineCatalogItem) {
+    setBusyId(item.id);
+    try {
+      await onToggleStatus(item);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleRemove(item: InlineCatalogItem) {
+    setBusyId(item.id);
+    try {
+      await onDelete(item);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="mt-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleAdd();
+              }
+            }}
+            placeholder={namePlaceholder}
+            className="h-9 w-48 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0D87FF] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0D87FF] dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
+          />
+          <input
+            type="text"
+            value={newDesc}
+            onChange={(e) => setNewDesc(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleAdd();
+              }
+            }}
+            placeholder="Description (optional)..."
+            className="h-9 w-56 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0D87FF] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0D87FF] dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
+          />
+          <button
+            type="button"
+            disabled={adding}
+            onClick={handleAdd}
+            className="h-9 rounded-lg bg-primary px-3.5 text-xs font-semibold text-white transition hover:bg-primary/90 disabled:opacity-60"
+          >
+            {adding ? "Adding..." : "+ Add"}
+          </button>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-slate-200/80 dark:border-white/[0.08]">
+        <table className="w-full text-sm">
+          <thead className="border-b border-slate-200 bg-slate-50 text-left text-slate-500 dark:border-white/[0.08] dark:bg-[#080F1F]/60 dark:text-slate-400">
+            <tr>
+              <th className="px-4 py-3 font-medium">Name</th>
+              <th className="px-4 py-3 font-medium">Description</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Created</th>
+              <th className="w-28 px-4 py-3 font-medium" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+            {items.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={5}
+                  className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400"
+                >
+                  {emptyText}
+                </td>
+              </tr>
+            ) : (
+              items.map((item) => {
+                const isEditing = editingId === item.id;
+                const isBusy = busyId === item.id;
+                return (
+                  <tr
+                    key={item.id}
+                    className="group transition hover:bg-slate-50/60 dark:hover:bg-white/[0.03]"
+                  >
+                    <td className="px-4 py-2.5">
+                      {isEditing ? (
+                        <input
+                          aria-label={`Rename ${item.name}`}
+                          autoFocus
+                          disabled={isBusy}
+                          value={editingName}
+                          onChange={(e) => setEditingName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleSaveEdit(item);
+                            } else if (e.key === "Escape") {
+                              setEditingId(null);
+                            }
+                          }}
+                          className="h-8 w-52 rounded-lg border border-slate-200 px-3 py-1 text-sm text-slate-900 outline-none focus:border-[#0D87FF] focus:ring-1 focus:ring-[#0D87FF] disabled:bg-slate-50 disabled:text-slate-500 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
+                        />
+                      ) : (
+                        <span className="font-medium text-slate-900 dark:text-[#F1F5F9]">
+                          {item.name}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400">
+                      {isEditing ? (
+                        <input
+                          aria-label={`Description for ${item.name}`}
+                          disabled={isBusy}
+                          value={editingDesc}
+                          onChange={(e) => setEditingDesc(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleSaveEdit(item);
+                            } else if (e.key === "Escape") {
+                              setEditingId(null);
+                            }
+                          }}
+                          placeholder="Optional description..."
+                          className="h-8 w-full max-w-xs rounded-lg border border-slate-200 px-3 py-1 text-sm text-slate-900 outline-none focus:border-[#0D87FF] focus:ring-1 focus:ring-[#0D87FF] disabled:bg-slate-50 disabled:text-slate-500 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
+                        />
+                      ) : (
+                        <span className="block max-w-xs truncate text-xs">
+                          {item.description ?? "—"}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleStatus(item)}
+                        title="Click to change status"
+                        className="cursor-pointer disabled:opacity-60"
+                      >
+                        {item.is_active ? (
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                            Active
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-400">
+                            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                            Inactive
+                          </span>
+                        )}
+                      </button>
+                    </td>
+                    <td className="px-4 py-2.5 tabular-nums text-slate-500 dark:text-slate-400">
+                      {formatShortDate(item.created_at)}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div
+                        className={`flex items-center justify-end gap-1 transition-opacity ${
+                          isEditing
+                            ? "opacity-100"
+                            : "opacity-0 focus-within:opacity-100 group-hover:opacity-100"
+                        }`}
+                      >
+                        {isEditing ? (
+                          <>
+                            <button
+                              type="button"
+                              aria-label="Save"
+                              disabled={isBusy}
+                              onClick={() => handleSaveEdit(item)}
+                              className="rounded p-1.5 text-emerald-600 transition hover:bg-emerald-50 disabled:opacity-50 dark:hover:bg-emerald-500/10"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M20 6 9 17l-5-5" />
+                              </svg>
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Cancel"
+                              disabled={isBusy}
+                              onClick={() => setEditingId(null)}
+                              className="rounded p-1.5 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-white/[0.06]"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M18 6 6 18" />
+                                <path d="m6 6 12 12" />
+                              </svg>
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            aria-label={`Rename ${item.name}`}
+                            disabled={isBusy}
+                            onClick={() => {
+                              setEditingId(item.id);
+                              setEditingName(item.name);
+                              setEditingDesc(item.description ?? "");
+                            }}
+                            className="rounded p-1.5 text-slate-400 transition hover:bg-[#EAF5FE] hover:text-[#0D87FF] dark:hover:bg-[#22D3EE]/10 dark:hover:text-[#22D3EE]"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+                              <path d="m15 5 4 4" />
+                            </svg>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          aria-label={`Delete ${item.name}`}
+                          disabled={isBusy}
+                          onClick={() => handleRemove(item)}
+                          className="rounded p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M10 11v6" />
+                            <path d="M14 11v6" />
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 export default function InventorySettingPage() {
   const [activeTab, setActiveTab] = useState<InventoryTab>("categories");
   const [loading, setLoading] = useState(true);
@@ -91,13 +458,7 @@ export default function InventorySettingPage() {
   const [branches, setBranches] = useState<BranchResponse[]>([]);
   const [warehouses, setWarehouses] = useState<WarehouseResponse[]>([]);
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [newCategoryDesc, setNewCategoryDesc] = useState("");
-  const [addingCategory, setAddingCategory] = useState(false);
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renamingName, setRenamingName] = useState("");
-  const [renamingDesc, setRenamingDesc] = useState("");
-  const [categoryBusyId, setCategoryBusyId] = useState<string | null>(null);
+  const [brands, setBrands] = useState<BrandResponse[]>([]);
 
   // Stock & valuation
   const [costingMethod, setCostingMethod] = useState<CostingMethod>("fifo");
@@ -170,7 +531,7 @@ export default function InventorySettingPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [settingsRes, whRes, branchRes, catRes] = await Promise.all([
+      const [settingsRes, whRes, branchRes, catRes, brandRes] = await Promise.all([
         inventorySettingApi.list({ limit: 100 }).catch(() => ({ data: [] })),
         warehouseApi
           .list({ limit: 100, is_active: true })
@@ -179,12 +540,14 @@ export default function InventorySettingPage() {
           .list({ limit: 100, is_active: true })
           .catch(() => ({ data: [] })),
         categoryApi.list({ limit: 200 }).catch(() => ({ data: [] })),
+        brandApi.list({ limit: 200 }).catch(() => ({ data: [] })),
       ]);
       const list = settingsRes.data ?? [];
       setAllSettings(list);
       setWarehouses(whRes.data ?? []);
       setBranches(branchRes.data ?? []);
       setCategories(catRes.data ?? []);
+      setBrands(brandRes.data ?? []);
       const initial = list.find((s) => !s.branch_id) ?? null;
       applySettingToForm(initial);
     } finally {
@@ -213,69 +576,47 @@ export default function InventorySettingPage() {
     }
   }
 
-  async function handleAddCategory() {
-    const trimmed = newCategoryName.trim();
-    if (trimmed.length < 2) {
-      toast.error("Invalid name", "Category name must be at least 2 characters.");
-      return;
-    }
-    setAddingCategory(true);
+  async function handleAddCategory(name: string, description: string | null) {
     try {
       const res = await categoryApi.create({
-        name: trimmed,
-        description: newCategoryDesc.trim() || null,
+        name,
+        description,
         is_active: true,
       });
       setCategories((prev) =>
         [...prev, res.data].sort((a, b) => a.name.localeCompare(b.name)),
       );
-      setNewCategoryName("");
-      setNewCategoryDesc("");
       toast.success("Category created", res.data.name);
     } catch (err) {
       toast.error(
         "Create failed",
         err instanceof ApiError ? err.message : "Unable to create category.",
       );
-    } finally {
-      setAddingCategory(false);
+      throw err;
     }
   }
 
-  async function handleSaveRename(cat: CategoryResponse) {
-    const trimmed = renamingName.trim();
-    const nextDesc = renamingDesc.trim() || null;
-    if (trimmed.length < 2) {
-      toast.error("Invalid name", "Category name must be at least 2 characters.");
-      return;
-    }
-    if (trimmed === cat.name && nextDesc === (cat.description ?? null)) {
-      setRenamingId(null);
-      return;
-    }
-    setCategoryBusyId(cat.id);
+  async function handleUpdateCategory(
+    cat: InlineCatalogItem,
+    name: string,
+    description: string | null,
+  ) {
     try {
-      const res = await categoryApi.update(cat.id, {
-        name: trimmed,
-        description: nextDesc,
-      });
+      const res = await categoryApi.update(cat.id, { name, description });
       setCategories((prev) =>
         prev.map((c) => (c.id === cat.id ? res.data : c)),
       );
-      setRenamingId(null);
       toast.success("Category updated", res.data.name);
     } catch (err) {
       toast.error(
         "Update failed",
         err instanceof ApiError ? err.message : "Unable to update category.",
       );
-    } finally {
-      setCategoryBusyId(null);
+      throw err;
     }
   }
 
-  async function handleToggleCategoryStatus(cat: CategoryResponse) {
-    setCategoryBusyId(cat.id);
+  async function handleToggleCategoryStatus(cat: InlineCatalogItem) {
     try {
       const res = await categoryApi.update(cat.id, {
         is_active: !cat.is_active,
@@ -292,13 +633,10 @@ export default function InventorySettingPage() {
         "Update failed",
         err instanceof ApiError ? err.message : "Unable to update status.",
       );
-    } finally {
-      setCategoryBusyId(null);
     }
   }
 
-  async function handleDeleteCategory(cat: CategoryResponse) {
-    setCategoryBusyId(cat.id);
+  async function handleDeleteCategory(cat: InlineCatalogItem) {
     try {
       await categoryApi.remove(cat.id);
       setCategories((prev) => prev.filter((c) => c.id !== cat.id));
@@ -308,8 +646,79 @@ export default function InventorySettingPage() {
         "Delete failed",
         err instanceof ApiError ? err.message : "Unable to delete category.",
       );
-    } finally {
-      setCategoryBusyId(null);
+    }
+  }
+
+  async function handleAddBrand(name: string, description: string | null) {
+    try {
+      const res = await brandApi.create({
+        name,
+        description,
+        is_active: true,
+      });
+      setBrands((prev) =>
+        [...prev, res.data].sort((a, b) => a.name.localeCompare(b.name)),
+      );
+      toast.success("Brand created", res.data.name);
+    } catch (err) {
+      toast.error(
+        "Create failed",
+        err instanceof ApiError ? err.message : "Unable to create brand.",
+      );
+      throw err;
+    }
+  }
+
+  async function handleUpdateBrand(
+    brand: InlineCatalogItem,
+    name: string,
+    description: string | null,
+  ) {
+    try {
+      const res = await brandApi.update(brand.id, { name, description });
+      setBrands((prev) =>
+        prev.map((b) => (b.id === brand.id ? res.data : b)),
+      );
+      toast.success("Brand updated", res.data.name);
+    } catch (err) {
+      toast.error(
+        "Update failed",
+        err instanceof ApiError ? err.message : "Unable to update brand.",
+      );
+      throw err;
+    }
+  }
+
+  async function handleToggleBrandStatus(brand: InlineCatalogItem) {
+    try {
+      const res = await brandApi.update(brand.id, {
+        is_active: !brand.is_active,
+      });
+      setBrands((prev) =>
+        prev.map((b) => (b.id === brand.id ? res.data : b)),
+      );
+      toast.success(
+        res.data.is_active ? "Brand activated" : "Brand deactivated",
+        res.data.name,
+      );
+    } catch (err) {
+      toast.error(
+        "Update failed",
+        err instanceof ApiError ? err.message : "Unable to update status.",
+      );
+    }
+  }
+
+  async function handleDeleteBrand(brand: InlineCatalogItem) {
+    try {
+      await brandApi.remove(brand.id);
+      setBrands((prev) => prev.filter((b) => b.id !== brand.id));
+      toast.success("Brand deleted", brand.name);
+    } catch (err) {
+      toast.error(
+        "Delete failed",
+        err instanceof ApiError ? err.message : "Unable to delete brand.",
+      );
     }
   }
 
@@ -463,6 +872,7 @@ export default function InventorySettingPage() {
         <div className="mt-6 flex flex-wrap gap-1 border-b border-slate-200/80 dark:border-white/[0.08]">
           {[
             { id: "categories" as const, label: "Categories", count: categories.length },
+            { id: "brands" as const, label: "Brands", count: brands.length },
             { id: "stock" as const, label: "Stock & Valuation" },
             { id: "sku_barcode" as const, label: "SKU & Barcode" },
             { id: "tracking" as const, label: "Tracking & Approvals" },
@@ -673,266 +1083,30 @@ export default function InventorySettingPage() {
               onChange={setRequireTransferApproval}
             />
           </div>
+        ) : activeTab === "categories" ? (
+          <InlineCatalogSection
+            singularLabel="Category"
+            subtitle="Manage product categories inline. Click a status pill to toggle active/inactive."
+            namePlaceholder="New category name..."
+            emptyText="No categories yet. Add one above."
+            items={categories}
+            onCreate={handleAddCategory}
+            onUpdate={handleUpdateCategory}
+            onToggleStatus={handleToggleCategoryStatus}
+            onDelete={handleDeleteCategory}
+          />
         ) : (
-          <div className="mt-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Manage product categories inline. Click a status pill to toggle active/inactive.
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleAddCategory();
-                    }
-                  }}
-                  placeholder="New category name..."
-                  className="h-9 w-48 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0D87FF] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0D87FF] dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-                />
-                <input
-                  type="text"
-                  value={newCategoryDesc}
-                  onChange={(e) => setNewCategoryDesc(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleAddCategory();
-                    }
-                  }}
-                  placeholder="Description (optional)..."
-                  className="h-9 w-56 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0D87FF] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0D87FF] dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-                />
-                <button
-                  type="button"
-                  disabled={addingCategory}
-                  onClick={handleAddCategory}
-                  className="h-9 rounded-lg bg-primary px-3.5 text-xs font-semibold text-white transition hover:bg-primary/90 disabled:opacity-60"
-                >
-                  {addingCategory ? "Adding..." : "+ Add"}
-                </button>
-              </div>
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-slate-200/80 dark:border-white/[0.08]">
-              <table className="w-full text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-left text-slate-500 dark:border-white/[0.08] dark:bg-[#080F1F]/60 dark:text-slate-400">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Name</th>
-                    <th className="px-4 py-3 font-medium">Description</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3 font-medium">Created</th>
-                    <th className="w-24 px-4 py-3 font-medium" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-                  {categories.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400"
-                      >
-                        No categories yet. Add one above.
-                      </td>
-                    </tr>
-                  ) : (
-                    categories.map((cat) => {
-                      const isRenaming = renamingId === cat.id;
-                      const isBusy = categoryBusyId === cat.id;
-                      return (
-                        <tr
-                          key={cat.id}
-                          className="group transition hover:bg-slate-50/60 dark:hover:bg-white/[0.03]"
-                        >
-                          <td className="px-4 py-2.5">
-                            {isRenaming ? (
-                              <div className="flex items-center gap-1.5">
-                                <input
-                                  aria-label={`Rename ${cat.name}`}
-                                  autoFocus
-                                  disabled={isBusy}
-                                  value={renamingName}
-                                  onChange={(e) => setRenamingName(e.target.value)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") {
-                                      e.preventDefault();
-                                      handleSaveRename(cat);
-                                    } else if (e.key === "Escape") {
-                                      setRenamingId(null);
-                                    }
-                                  }}
-                                  className="h-8 w-52 rounded-lg border border-slate-200 px-3 py-1 text-sm text-slate-900 outline-none focus:border-[#0D87FF] focus:ring-1 focus:ring-[#0D87FF] disabled:bg-slate-50 disabled:text-slate-500 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-                                />
-                                <button
-                                  type="button"
-                                  aria-label="Save"
-                                  disabled={isBusy}
-                                  onClick={() => handleSaveRename(cat)}
-                                  className="rounded p-1.5 text-emerald-600 transition hover:bg-emerald-50 disabled:opacity-50 dark:hover:bg-emerald-500/10"
-                                >
-                                  <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    width="14"
-                                    height="14"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                  >
-                                    <path d="M20 6 9 17l-5-5" />
-                                  </svg>
-                                </button>
-                                <button
-                                  type="button"
-                                  aria-label="Cancel"
-                                  disabled={isBusy}
-                                  onClick={() => setRenamingId(null)}
-                                  className="rounded p-1.5 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-white/[0.06]"
-                                >
-                                  <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    width="14"
-                                    height="14"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                  >
-                                    <path d="M18 6 6 18" />
-                                    <path d="m6 6 12 12" />
-                                  </svg>
-                                </button>
-                              </div>
-                            ) : (
-                              <span className="font-medium text-slate-900 dark:text-[#F1F5F9]">
-                                {cat.name}
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400">
-                            {isRenaming ? (
-                              <input
-                                aria-label={`Description for ${cat.name}`}
-                                disabled={isBusy}
-                                value={renamingDesc}
-                                onChange={(e) => setRenamingDesc(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter") {
-                                    e.preventDefault();
-                                    handleSaveRename(cat);
-                                  } else if (e.key === "Escape") {
-                                    setRenamingId(null);
-                                  }
-                                }}
-                                placeholder="Optional description..."
-                                className="h-8 w-full max-w-xs rounded-lg border border-slate-200 px-3 py-1 text-sm text-slate-900 outline-none focus:border-[#0D87FF] focus:ring-1 focus:ring-[#0D87FF] disabled:bg-slate-50 disabled:text-slate-500 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-                              />
-                            ) : (
-                              <span className="block max-w-xs truncate text-xs">
-                                {cat.description ?? "—"}
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 py-2.5">
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => handleToggleCategoryStatus(cat)}
-                              title="Click to change status"
-                              className="cursor-pointer disabled:opacity-60"
-                            >
-                              {cat.is_active ? (
-                                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                  Active
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-400">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-                                  Inactive
-                                </span>
-                              )}
-                            </button>
-                          </td>
-                          <td className="px-4 py-2.5 tabular-nums text-slate-500 dark:text-slate-400">
-                            {formatShortDate(cat.created_at)}
-                          </td>
-                          <td className="px-4 py-2.5">
-                            <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-                              {!isRenaming && (
-                                <button
-                                  type="button"
-                                  aria-label={`Rename ${cat.name}`}
-                                  disabled={isBusy}
-                                  onClick={() => {
-                                    setRenamingId(cat.id);
-                                    setRenamingName(cat.name);
-                                    setRenamingDesc(cat.description ?? "");
-                                  }}
-                                  className="rounded p-1.5 text-slate-400 transition hover:bg-[#EAF5FE] hover:text-[#0D87FF] dark:hover:bg-[#22D3EE]/10 dark:hover:text-[#22D3EE]"
-                                >
-                                  <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    width="14"
-                                    height="14"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                  >
-                                    <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
-                                    <path d="m15 5 4 4" />
-                                  </svg>
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                aria-label={`Delete ${cat.name}`}
-                                disabled={isBusy}
-                                onClick={() => handleDeleteCategory(cat)}
-                                className="rounded p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
-                              >
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  width="14"
-                                  height="14"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  aria-hidden="true"
-                                >
-                                  <path d="M10 11v6" />
-                                  <path d="M14 11v6" />
-                                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                                  <path d="M3 6h18" />
-                                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                </svg>
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <InlineCatalogSection
+            singularLabel="Brand"
+            subtitle="Manage product brands inline. Click a status pill to toggle active/inactive."
+            namePlaceholder="New brand name..."
+            emptyText="No brands yet. Add one above."
+            items={brands}
+            onCreate={handleAddBrand}
+            onUpdate={handleUpdateBrand}
+            onToggleStatus={handleToggleBrandStatus}
+            onDelete={handleDeleteBrand}
+          />
         )}
       </div>
     </div>
