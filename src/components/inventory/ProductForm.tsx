@@ -12,6 +12,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Select } from '@/components/ui/Select';
+import { ProductVariantsSection } from '@/components/inventory/ProductVariantsSection';
 import {
   categoryApi,
   productApi,
@@ -21,7 +22,6 @@ import {
   type ProductType,
   type UnitResponse,
 } from '@/services/inventory';
-import { branchApi, type BranchResponse } from '@/services/organization';
 import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
 
@@ -102,7 +102,6 @@ export function ProductForm({ productId }: ProductFormProps) {
 
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [units, setUnits] = useState<UnitResponse[]>([]);
-  const [branches, setBranches] = useState<BranchResponse[]>([]);
 
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
@@ -110,11 +109,11 @@ export function ProductForm({ productId }: ProductFormProps) {
   const [productType, setProductType] = useState<ProductType>('storable');
   const [categoryId, setCategoryId] = useState('');
   const [unitId, setUnitId] = useState('');
-  const [branchId, setBranchId] = useState('');
   const [costPrice, setCostPrice] = useState('0.00');
   const [salePrice, setSalePrice] = useState('0.00');
   const [lowStockThreshold, setLowStockThreshold] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [madeInCountry, setMadeInCountry] = useState('');
   const [description, setDescription] = useState('');
   const [trackBatch, setTrackBatch] = useState(false);
   const [trackExpiry, setTrackExpiry] = useState(false);
@@ -130,14 +129,12 @@ export function ProductForm({ productId }: ProductFormProps) {
     Promise.all([
       categoryApi.list({ limit: 200, is_active: true }).catch(() => ({ data: [] })),
       unitApi.list({ limit: 200, is_active: true }).catch(() => ({ data: [] })),
-      branchApi.list({ limit: 100, is_active: true }).catch(() => ({ data: [] })),
       productId ? productApi.getById(productId) : Promise.resolve(null),
     ])
-      .then(([catRes, unitRes, branchRes, prodRes]) => {
+      .then(([catRes, unitRes, prodRes]) => {
         if (!active) return;
         setCategories(catRes.data ?? []);
         setUnits(unitRes.data ?? []);
-        setBranches(branchRes.data ?? []);
 
         if (prodRes?.data) {
           const p = prodRes.data;
@@ -147,7 +144,6 @@ export function ProductForm({ productId }: ProductFormProps) {
           setProductType(p.product_type);
           setCategoryId(p.category_id ?? '');
           setUnitId(p.unit_id ?? '');
-          setBranchId(p.branch_id ?? '');
           setCostPrice(String(p.cost_price ?? '0.00'));
           setSalePrice(String(p.sale_price ?? '0.00'));
           setLowStockThreshold(
@@ -156,6 +152,7 @@ export function ProductForm({ productId }: ProductFormProps) {
               : '',
           );
           setImageUrl(p.image_url ?? '');
+          setMadeInCountry(p.made_in_country ?? '');
           setDescription(p.description ?? '');
           setTrackBatch(p.track_batch);
           setTrackExpiry(p.track_expiry);
@@ -242,12 +239,12 @@ export function ProductForm({ productId }: ProductFormProps) {
       product_type: productType,
       category_id: categoryId || null,
       unit_id: unitId || null,
-      branch_id: branchId || null,
       cost_price: Number(costPrice || 0),
       sale_price: Number(salePrice || 0),
       low_stock_threshold:
         lowStockThreshold.trim() !== '' ? Number(lowStockThreshold) : null,
       image_url: imageUrl.trim() || null,
+      made_in_country: madeInCountry.trim() || null,
       description: description.trim() || null,
       track_batch: trackBatch,
       track_expiry: trackExpiry,
@@ -575,16 +572,14 @@ export function ProductForm({ productId }: ProductFormProps) {
 
                 <div className="sm:col-span-2">
                   <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Branch
+                    Made in Country (optional)
                   </label>
-                  <Select
-                    ariaLabel="Branch"
-                    value={branchId}
-                    onChange={setBranchId}
-                    options={[
-                      { value: '', label: 'All / Global' },
-                      ...branches.map((b) => ({ value: b.id, label: b.name })),
-                    ]}
+                  <input
+                    type="text"
+                    value={madeInCountry}
+                    onChange={(e) => setMadeInCountry(e.target.value)}
+                    placeholder="e.g. Cambodia, Japan, USA"
+                    className={INPUT_CLASS}
                   />
                 </div>
 
@@ -719,6 +714,8 @@ export function ProductForm({ productId }: ProductFormProps) {
               </div>
             </div>
           </div>
+
+          {productId && <ProductVariantsSection productId={productId} />}
         </div>
       )}
     </form>

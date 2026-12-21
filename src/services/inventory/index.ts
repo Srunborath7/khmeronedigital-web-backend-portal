@@ -4,6 +4,8 @@ export {
   brandApi,
   unitApi,
   productApi,
+  productVariantApi,
+  stockApi,
 } from './inventory.api';
 export type {
   CostingMethod,
@@ -29,4 +31,15 @@ export type {
   ProductCreateRequest,
   ProductUpdateRequest,
   ProductListParams,
+  ProductSummary,
+  ProductVariantResponse,
+  ProductVariantCreateRequest,
+  ProductVariantUpdateRequest,
+  ProductVariantListParams,
+  StockProductSummary,
+  StockVariantSummary,
+  StockResponse,
+  StockCreateRequest,
+  StockUpdateRequest,
+  StockListParams,
 } from './type';

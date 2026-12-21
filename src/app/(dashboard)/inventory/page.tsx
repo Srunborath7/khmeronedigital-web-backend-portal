@@ -10,6 +10,20 @@ const INVENTORY_MODULES = [
     icon: "building" as const,
   },
   {
+    title: "Product Variants",
+    description:
+      "Manage product options such as size, color, and packaging variants across products.",
+    href: "/inventory/variants",
+    icon: "activity" as const,
+  },
+  {
+    title: "Stocks",
+    description:
+      "Track on-hand and reserved quantities, batches, serial numbers, and expiry dates.",
+    href: "/inventory/stocks",
+    icon: "activity" as const,
+  },
+  {
     title: "Categories & Brands",
     description:
       "Organize products into structured categories and brands in Inventory Settings.",
