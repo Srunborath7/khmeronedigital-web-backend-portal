@@ -8,22 +8,20 @@ const INVENTORY_MODULES = [
       "Manage product catalog, SKUs, barcodes, pricing, and batch/serial tracking policies.",
     href: "/inventory/products",
     icon: "building" as const,
-    soon: true,
   },
   {
-    title: "Categories",
+    title: "Categories & Brands",
     description:
-      "Organize products into structured categories for catalog filtering and reporting.",
-    href: "/inventory/categories",
+      "Organize products into structured categories and brands in Inventory Settings.",
+    href: "/inventory/setting",
     icon: "activity" as const,
   },
   {
     title: "Units of Measure",
     description:
       "Configure units and symbols such as pcs, box, kg, and L for product quantities.",
-    href: "/inventory/units",
+    href: "/inventory/setting",
     icon: "activity" as const,
-    soon: true,
   },
   {
     title: "Warehouses",
@@ -65,7 +63,7 @@ export default function InventoryPage() {
       <div className="grid gap-6 md:grid-cols-3">
         {INVENTORY_MODULES.map((mod) => (
           <Link
-            key={mod.href}
+            key={mod.title}
             href={mod.href}
             className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs transition hover:border-primary/50 hover:shadow-md dark:border-cyan-500/15 dark:bg-[#111C35] dark:hover:border-[#22D3EE]/50"
           >

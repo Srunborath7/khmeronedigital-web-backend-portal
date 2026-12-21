@@ -12,6 +12,14 @@ import type {
   InventorySettingCreateRequest,
   InventorySettingResponse,
   InventorySettingUpdateRequest,
+  ProductCreateRequest,
+  ProductListParams,
+  ProductResponse,
+  ProductUpdateRequest,
+  UnitCreateRequest,
+  UnitListParams,
+  UnitResponse,
+  UnitUpdateRequest,
 } from './type';
 
 const INVENTORY_BASE_URL = (
@@ -29,6 +37,14 @@ const CATEGORY_PREFIX = INVENTORY_BASE_URL
 const BRAND_PREFIX = INVENTORY_BASE_URL
   ? `${INVENTORY_BASE_URL}/api/v1/brands`
   : '/api/v1/brands';
+
+const UNIT_PREFIX = INVENTORY_BASE_URL
+  ? `${INVENTORY_BASE_URL}/api/v1/units`
+  : '/api/v1/units';
+
+const PRODUCT_PREFIX = INVENTORY_BASE_URL
+  ? `${INVENTORY_BASE_URL}/api/v1/products`
+  : '/api/v1/products';
 
 function buildQuery(
   params?: Record<string, string | number | boolean | undefined>
@@ -145,5 +161,76 @@ export const brandApi = {
 
   remove(brandId: string): Promise<void> {
     return http.delete<void>(`${BRAND_PREFIX}/${brandId}`);
+  },
+};
+
+export const unitApi = {
+  list(params?: UnitListParams): Promise<ApiResponse<UnitResponse[]>> {
+    return http.get<ApiResponse<UnitResponse[]>>(
+      `${UNIT_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getById(unitId: string): Promise<ApiResponse<UnitResponse>> {
+    return http.get<ApiResponse<UnitResponse>>(`${UNIT_PREFIX}/${unitId}`);
+  },
+
+  create(payload: UnitCreateRequest): Promise<ApiResponse<UnitResponse>> {
+    return http.post<ApiResponse<UnitResponse>>(UNIT_PREFIX, payload);
+  },
+
+  update(
+    unitId: string,
+    payload: UnitUpdateRequest
+  ): Promise<ApiResponse<UnitResponse>> {
+    return http.patch<ApiResponse<UnitResponse>>(
+      `${UNIT_PREFIX}/${unitId}`,
+      payload
+    );
+  },
+
+  remove(unitId: string): Promise<void> {
+    return http.delete<void>(`${UNIT_PREFIX}/${unitId}`);
+  },
+};
+
+export const productApi = {
+  list(params?: ProductListParams): Promise<ApiResponse<ProductResponse[]>> {
+    return http.get<ApiResponse<ProductResponse[]>>(
+      `${PRODUCT_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getById(productId: string): Promise<ApiResponse<ProductResponse>> {
+    return http.get<ApiResponse<ProductResponse>>(
+      `${PRODUCT_PREFIX}/${productId}`
+    );
+  },
+
+  create(payload: ProductCreateRequest): Promise<ApiResponse<ProductResponse>> {
+    return http.post<ApiResponse<ProductResponse>>(PRODUCT_PREFIX, payload);
+  },
+
+  update(
+    productId: string,
+    payload: ProductUpdateRequest
+  ): Promise<ApiResponse<ProductResponse>> {
+    return http.patch<ApiResponse<ProductResponse>>(
+      `${PRODUCT_PREFIX}/${productId}`,
+      payload
+    );
+  },
+
+  remove(productId: string): Promise<void> {
+    return http.delete<void>(`${PRODUCT_PREFIX}/${productId}`);
+  },
+
+  uploadImage(file: File): Promise<ApiResponse<{ url: string }>> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return http.post<ApiResponse<{ url: string }>>(
+      `${PRODUCT_PREFIX}/upload-image`,
+      formData
+    );
   },
 };

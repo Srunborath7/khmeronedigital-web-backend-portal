@@ -229,11 +229,11 @@ export const NAV_ITEMS: NavItemConfig[] = [
     status: "active",
     children: [
       {
-        id: "inventory-categories",
-        label: "Categories",
-        href: "/inventory/categories",
-        icon: "activity",
-        requiredPermission: "categories.read",
+        id: "inventory-products",
+        label: "Products",
+        href: "/inventory/products",
+        icon: "building",
+        requiredPermission: "product.read",
       },
       {
         id: "inventory-setting",
@@ -315,7 +315,8 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/organization/branch": "Branch",
   "/organization/warehouse": "Warehouse",
   "/inventory": "Inventory",
-  "/inventory/categories": "Categories",
+  "/inventory/products": "Products",
+  "/inventory/products/new": "New Product",
   "/inventory/setting": "Inventory Settings",
   "/setting": "Settings",
   "/settings": "Settings",
