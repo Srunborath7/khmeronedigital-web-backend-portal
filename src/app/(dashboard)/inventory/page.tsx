@@ -7,42 +7,49 @@ const INVENTORY_MODULES = [
     description:
       "Manage product catalog, SKUs, barcodes, pricing, and batch/serial tracking policies.",
     href: "/inventory/products",
-    icon: "building" as const,
+    icon: "package" as const,
   },
   {
     title: "Product Variants",
     description:
       "Manage product options such as size, color, and packaging variants across products.",
     href: "/inventory/variants",
-    icon: "activity" as const,
+    icon: "layers" as const,
   },
   {
     title: "Stocks",
     description:
       "Track on-hand and reserved quantities, batches, serial numbers, and expiry dates.",
     href: "/inventory/stocks",
-    icon: "activity" as const,
+    icon: "archive" as const,
+  },
+  {
+    title: "Suppliers",
+    description:
+      "Manage vendors, supplier contacts, and supplier type settings.",
+    href: "/suppliers",
+    icon: "truck" as const,
   },
   {
     title: "Categories & Brands",
     description:
       "Organize products into structured categories and brands in Inventory Settings.",
     href: "/inventory/setting",
-    icon: "activity" as const,
+    icon: "tags" as const,
   },
   {
     title: "Units of Measure",
     description:
       "Configure units and symbols such as pcs, box, kg, and L for product quantities.",
     href: "/inventory/setting",
-    icon: "activity" as const,
+    icon: "ruler" as const,
   },
   {
     title: "Warehouses",
     description:
       "Manage main, branch, transit, cold storage, and virtual warehouse locations.",
     href: "/organization/warehouse",
-    icon: "building" as const,
+    icon: "warehouse" as const,
   },
   {
     title: "Stock Movements",
