@@ -77,12 +77,13 @@ export default function EmployeeSchedulesPage() {
   }, [fetchData]);
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
+    <div className="space-y-5">
+      {/* Page Title */}
+      <div>
         <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
           Employee Schedules
         </h1>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
           Assign work schedules to individual employees over effective date ranges.
         </p>
       </div>

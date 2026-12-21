@@ -99,19 +99,30 @@ export default function EmployeePublicHolidaysPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-cyan-500/15 dark:bg-[#111C35]">
+    <div className="space-y-5">
+      {/* Page Title */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
             Public Holidays
           </h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             Official public holiday calendar for employees (read-only).
           </p>
         </div>
 
+        <Link
+          href="/attendance"
+          className="inline-flex h-9 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-[#F1F5F9] dark:hover:bg-white/[0.06]"
+        >
+          ← Back
+        </Link>
+      </div>
+
+      {/* Odoo-style Control Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-3.5 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/[0.08] dark:bg-[#080F1F]">
+          <div className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/[0.08] dark:bg-[#080F1F]">
             <button
               type="button"
               onClick={() => setSelectedYear((y) => Math.max(2000, y - 1))}
@@ -218,7 +229,10 @@ export default function EmployeePublicHolidaysPage() {
             </div>
           )}
 
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/[0.08] dark:bg-[#080F1F]">
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex h-9 items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/[0.08] dark:bg-[#080F1F]">
             {(['week', 'month', 'year'] as const).map((mode) => (
               <button
                 key={mode}
@@ -238,7 +252,7 @@ export default function EmployeePublicHolidaysPage() {
           <button
             type="button"
             onClick={() => setKhmerCalendar((v) => !v)}
-            className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${
+            className={`inline-flex h-9 items-center rounded-xl border px-3 text-xs font-medium transition ${
               khmerCalendar
                 ? 'border-primary/40 bg-primary/10 text-primary dark:border-[#22D3EE]/40 dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]'
                 : 'border-slate-200 bg-white text-slate-700 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]'
@@ -246,13 +260,6 @@ export default function EmployeePublicHolidaysPage() {
           >
             ប្រតិទិនខ្មែរ
           </button>
-
-          <Link
-            href="/attendance"
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-          >
-            ← Back
-          </Link>
         </div>
       </div>
 

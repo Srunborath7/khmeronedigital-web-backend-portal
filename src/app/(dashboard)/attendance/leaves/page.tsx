@@ -758,13 +758,20 @@ export default function LeaveRequestsPage() {
 
   return (
     <div className="space-y-5">
+      {/* Page Title */}
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
+          Leave Requests
+        </h1>
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          Review, approve, and track employee leave requests and balances.
+        </p>
+      </div>
+
       {/* Odoo-style Single-Row Control Panel */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-3.5 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-        {/* Left: Title + New Button + Actions */}
+        {/* Left: New Button + Actions */}
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
-            Leave Requests
-          </h1>
           <Link
             href="/attendance/leaves/new"
             className="inline-flex h-9 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90"

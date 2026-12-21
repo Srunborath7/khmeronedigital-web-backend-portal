@@ -118,7 +118,7 @@ export function SupplierForm({ supplierId }: SupplierFormProps) {
         const res = await supplierApi.create(payload);
         toast.success('Supplier created', res.data.name);
       }
-      router.push('/suppliers');
+      router.push('/suppliers/list');
     } catch (err) {
       toast.error(
         isEdit ? 'Update failed' : 'Create failed',
@@ -135,7 +135,7 @@ export function SupplierForm({ supplierId }: SupplierFormProps) {
     try {
       await supplierApi.remove(supplierId);
       toast.success('Supplier deleted', name || 'Supplier removed.');
-      router.push('/suppliers');
+      router.push('/suppliers/list');
     } catch (err) {
       toast.error(
         'Delete failed',
@@ -158,6 +158,13 @@ export function SupplierForm({ supplierId }: SupplierFormProps) {
             Suppliers
           </Link>
           <span>/</span>
+          <Link
+            href="/suppliers/list"
+            className="transition hover:text-primary dark:hover:text-[#22D3EE]"
+          >
+            List
+          </Link>
+          <span>/</span>
           <span className="font-medium text-slate-800 dark:text-slate-200">
             {isEdit ? name || 'Edit Supplier' : 'New Supplier'}
           </span>
@@ -165,7 +172,7 @@ export function SupplierForm({ supplierId }: SupplierFormProps) {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
-            href="/suppliers"
+            href="/suppliers/list"
             className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
           >
             Cancel

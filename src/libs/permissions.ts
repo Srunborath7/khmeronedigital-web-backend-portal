@@ -15,6 +15,12 @@ export const PERMISSIONS = {
     update: 'department.update',
     delete: 'department.delete',
   },
+  position: {
+    read: 'position.read',
+    create: 'position.create',
+    update: 'position.update',
+    delete: 'position.delete',
+  },
   company: {
     read: 'company.read',
     create: 'company.create',
@@ -111,6 +117,48 @@ export const PERMISSIONS = {
     create: 'attendance_setting.create',
     update: 'attendance_setting.update',
     delete: 'attendance_setting.delete',
+  },
+  product: {
+    read: 'product.read',
+    create: 'product.create',
+    update: 'product.update',
+    delete: 'product.delete',
+  },
+  stock: {
+    read: 'stock.read',
+    create: 'stock.create',
+    update: 'stock.update',
+    delete: 'stock.delete',
+  },
+  categories: {
+    read: 'categories.read',
+    create: 'categories.create',
+    update: 'categories.update',
+    delete: 'categories.delete',
+  },
+  brands: {
+    read: 'brands.read',
+    create: 'brands.create',
+    update: 'brands.update',
+    delete: 'brands.delete',
+  },
+  unit: {
+    read: 'unit.read',
+    create: 'unit.create',
+    update: 'unit.update',
+    delete: 'unit.delete',
+  },
+  inventorySetting: {
+    read: 'inventory_setting.read',
+    create: 'inventory_setting.create',
+    update: 'inventory_setting.update',
+    delete: 'inventory_setting.delete',
+  },
+  supplier: {
+    read: 'supplier.read',
+    create: 'supplier.create',
+    update: 'supplier.update',
+    delete: 'supplier.delete',
   },
   users: {
     read: 'users:read',

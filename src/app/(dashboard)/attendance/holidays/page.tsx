@@ -8,6 +8,12 @@ import {
   type DataTableColumn,
   type TableActionItem,
 } from '@/components/ui/DataTable';
+import {
+  OdooSearchBar,
+  type SearchFacet,
+  type SearchFieldSuggestion,
+  type SearchFilterSection,
+} from '@/components/ui/OdooSearchBar';
 import { Select } from '@/components/ui/Select';
 import { EventFormModal } from '@/features/attendance/components/EventFormModal';
 import { YearHolidayCalendar } from '@/features/attendance/components/YearHolidayCalendar';
@@ -78,7 +84,10 @@ export default function HolidaysPage() {
   const [editingEvent, setEditingEvent] = useState<EventResponse | null>(null);
 
   const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState<'all' | HolidayType>('all');
+  const [typeFilters, setTypeFilters] = useState<HolidayType[]>([]);
+  const [searchTokens, setSearchTokens] = useState<
+    { id: string; field: 'all' | 'name' | 'date' | 'description'; value: string }[]
+  >([]);
   const [viewMode, setViewMode] = useState<'week' | 'month' | 'year' | 'list'>('year');
   const [khmerCalendar, setKhmerCalendar] = useState(true);
   const [importingKh, setImportingKh] = useState(false);
@@ -107,7 +116,6 @@ export default function HolidaysPage() {
     const [res, presetsRes, eventsRes, typesRes] = await Promise.all([
       holidayCalendarApi.list({
         limit: 200,
-        holiday_type: typeFilter === 'all' ? undefined : typeFilter,
       }),
       holidayCalendarApi.getKhmerPresets(selectedYear).catch(() => ({ data: [] })),
       eventApi.list({ limit: 200 }).catch(() => ({ data: [] })),
@@ -119,7 +127,7 @@ export default function HolidaysPage() {
       events: eventsRes.data ?? [],
       eventTypes: typesRes.data ?? [],
     };
-  }, [typeFilter, selectedYear]);
+  }, [selectedYear]);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -182,6 +190,30 @@ export default function HolidaysPage() {
         h.is_recurring ||
         h.holiday_date.startsWith(`${selectedYear}-`);
       if (!matchesYear) return false;
+      if (typeFilters.length > 0 && !typeFilters.includes(h.holiday_type)) {
+        return false;
+      }
+      for (const tok of searchTokens) {
+        const tv = tok.value.toLowerCase();
+        if (tok.field === 'name' && !h.name.toLowerCase().includes(tv)) return false;
+        if (tok.field === 'date' && !h.holiday_date.includes(tv)) return false;
+        if (
+          tok.field === 'description' &&
+          !(h.description ?? '').toLowerCase().includes(tv)
+        ) {
+          return false;
+        }
+        if (
+          tok.field === 'all' &&
+          !(
+            h.name.toLowerCase().includes(tv) ||
+            h.holiday_date.includes(tv) ||
+            (h.description ?? '').toLowerCase().includes(tv)
+          )
+        ) {
+          return false;
+        }
+      }
       if (!q) return true;
       return (
         h.name.toLowerCase().includes(q) ||
@@ -189,7 +221,70 @@ export default function HolidaysPage() {
         (h.description ?? '').toLowerCase().includes(q)
       );
     });
-  }, [holidays, search, viewMode, selectedYear]);
+  }, [holidays, search, typeFilters, searchTokens, viewMode, selectedYear]);
+
+  const holidayFacets: SearchFacet[] = useMemo(() => {
+    const list: SearchFacet[] = [];
+    for (const ht of typeFilters) {
+      list.push({
+        id: `type-${ht}`,
+        category: 'Type',
+        label: ht.charAt(0).toUpperCase() + ht.slice(1),
+        group: 'filter',
+        onRemove: () => setTypeFilters((prev) => prev.filter((x) => x !== ht)),
+      });
+    }
+    for (const tok of searchTokens) {
+      const fieldLabel =
+        tok.field === 'all'
+          ? 'Search'
+          : tok.field.charAt(0).toUpperCase() + tok.field.slice(1);
+      list.push({
+        id: tok.id,
+        category: fieldLabel,
+        label: tok.value,
+        group: 'search',
+        onRemove: () =>
+          setSearchTokens((prev) => prev.filter((x) => x.id !== tok.id)),
+      });
+    }
+    return list;
+  }, [typeFilters, searchTokens]);
+
+  const holidayFilterSections: SearchFilterSection[] = useMemo(
+    () => [
+      {
+        title: 'Holiday Type',
+        options: HOLIDAY_TYPES.map((t) => ({
+          id: t,
+          label: t.charAt(0).toUpperCase() + t.slice(1),
+          active: typeFilters.includes(t),
+          onToggle: () =>
+            setTypeFilters((prev) =>
+              prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]
+            ),
+        })),
+      },
+    ],
+    [typeFilters]
+  );
+
+  const holidayFieldSuggestions: SearchFieldSuggestion[] = useMemo(() => {
+    const q = search.trim();
+    if (!q) return [];
+    const addToken = (field: 'name' | 'date' | 'description') => {
+      setSearchTokens((prev) => [
+        ...prev,
+        { id: `${field}-${Date.now()}-${Math.random()}`, field, value: q },
+      ]);
+      setSearch('');
+    };
+    return [
+      { key: 'name', label: 'Holiday Name', onSelect: () => addToken('name') },
+      { key: 'date', label: 'Date (YYYY-MM-DD)', onSelect: () => addToken('date') },
+      { key: 'description', label: 'Description', onSelect: () => addToken('description') },
+    ];
+  }, [search]);
 
   function shiftWeek(deltaDays: number) {
     const [y, m, d] = weekStartDate.split('-').map(Number);
@@ -399,19 +494,77 @@ export default function HolidaysPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-cyan-500/15 dark:bg-[#111C35]">
+    <div className="space-y-5">
+      {/* Page Title */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
             Holiday Calendar
           </h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             Manage public, company, and regional holidays for attendance evaluation.
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleImportCambodiaHolidays}
+            disabled={importingKh}
+            className="inline-flex h-9 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-[#F1F5F9] dark:hover:bg-white/[0.06]"
+          >
+            {importingKh ? 'Loading...' : `Load KH Holidays (${selectedYear})`}
+          </button>
+          <button
+            type="button"
+            onClick={reload}
+            disabled={loading}
+            className="inline-flex h-9 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-[#F1F5F9] dark:hover:bg-white/[0.06]"
+          >
+            {loading ? 'Refreshing...' : 'Refresh'}
+          </button>
+        </div>
+      </div>
+
+      {/* Odoo-style Control Toolbar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-3.5 shadow-xs xl:flex-row xl:items-center xl:justify-between dark:border-cyan-500/15 dark:bg-[#111C35]">
+        {/* Left: Add + Actions */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/[0.08] dark:bg-[#080F1F]">
+          <button
+            type="button"
+            onClick={() => openCreate()}
+            className="inline-flex h-9 items-center rounded-xl bg-primary px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90"
+          >
+            + Add Holiday
+          </button>
+          <TableActionsMenu
+            selectedCount={selectedIds.length}
+            actions={tableActions}
+            onClear={() => setSelectedIds([])}
+            disabled={acting}
+          />
+        </div>
+
+        {/* Center: Odoo Search Bar */}
+        <div className="w-full min-w-[240px] flex-1 xl:max-w-md">
+          <OdooSearchBar
+            query={search}
+            onQueryChange={setSearch}
+            facets={holidayFacets}
+            filterSections={holidayFilterSections}
+            fieldSuggestions={holidayFieldSuggestions}
+            onClearAll={() => {
+              setSearch('');
+              setTypeFilters([]);
+              setSearchTokens([]);
+            }}
+            placeholder="Search holidays by name, date, or description..."
+          />
+        </div>
+
+        {/* Right: Calendar Navigation + Mode Switcher */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/[0.08] dark:bg-[#080F1F]">
             <button
               type="button"
               onClick={() => setSelectedYear((y) => Math.max(2000, y - 1))}
@@ -569,7 +722,7 @@ export default function HolidaysPage() {
             <button
               type="button"
               onClick={() => setKhmerCalendar((v) => !v)}
-              className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${
+              className={`inline-flex h-9 items-center rounded-xl border px-3 text-xs font-medium transition ${
                 khmerCalendar
                   ? 'border-primary/40 bg-primary/10 text-primary dark:border-[#22D3EE]/40 dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]'
                   : 'border-slate-200 bg-white text-slate-700 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]'
@@ -578,37 +731,6 @@ export default function HolidaysPage() {
               {khmerCalendar ? 'ខ្មែរ + EN' : 'EN Only'}
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={handleImportCambodiaHolidays}
-            disabled={importingKh}
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-          >
-            {importingKh ? 'Loading...' : `Load KH Holidays (${selectedYear})`}
-          </button>
-
-          <button
-            type="button"
-            onClick={reload}
-            disabled={loading}
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-          >
-            {loading ? 'Refreshing...' : 'Refresh'}
-          </button>
-          <TableActionsMenu
-            selectedCount={selectedIds.length}
-            actions={tableActions}
-            onClear={() => setSelectedIds([])}
-            disabled={acting}
-          />
-          <button
-            type="button"
-            onClick={() => openCreate()}
-            className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90"
-          >
-            + Add Holiday
-          </button>
         </div>
       </div>
 
@@ -773,29 +895,6 @@ export default function HolidaysPage() {
           </form>
         </div>
       )}
-
-      {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-cyan-500/15 dark:bg-[#111C35]">
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search holidays by name, date, or description..."
-          className="min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
-        />
-        <div className="w-44">
-          <Select
-            ariaLabel="Filter by holiday type"
-            value={typeFilter}
-            onChange={(val) => setTypeFilter(val as 'all' | HolidayType)}
-            capitalize
-            options={[
-              { value: 'all', label: 'All types' },
-              ...HOLIDAY_TYPES.map((t) => ({ value: t, label: t })),
-            ]}
-          />
-        </div>
-      </div>
 
       {viewMode !== 'list' ? (
         <YearHolidayCalendar
