@@ -288,7 +288,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
       {
         id: "suppliers-list",
         label: "Suppliers",
-        href: "/suppliers",
+        href: "/suppliers/list",
         icon: "truck",
         requiredPermission: "supplier.read",
       },
@@ -378,6 +378,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/inventory/stocks": "Stocks",
   "/inventory/stocks/new": "New Stock",
   "/suppliers": "Suppliers",
+  "/suppliers/list": "Suppliers List",
   "/suppliers/new": "New Supplier",
   "/suppliers/settings": "Supplier Settings",
   "/inventory/setting": "Inventory Settings",

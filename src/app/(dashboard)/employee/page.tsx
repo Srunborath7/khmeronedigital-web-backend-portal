@@ -1,8 +1,22 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ColumnVisibilityMenu } from '@/components/ui/DataTable';
+import {
+  OdooSearchBar,
+  type SearchFacet,
+  type SearchFieldSuggestion,
+  type SearchFilterSection,
+} from '@/components/ui/OdooSearchBar';
 import {
   employeeApi,
   type EmployeeResponse,
@@ -32,16 +46,13 @@ const STATUS_OPTIONS: EmployeeStatus[] = [
   'resigned',
 ];
 
-type SortField = 'name' | 'code' | 'hire_date' | 'position' | 'status';
-type ColumnKey = 'hire_date' | 'gender' | 'position' | 'type' | 'status';
-
-const COLUMN_LABELS: Record<ColumnKey, string> = {
-  hire_date: 'Hire Date',
-  gender: 'Gender',
-  position: 'Position',
-  type: 'Type',
-  status: 'Status',
-};
+const SORT_LABELS = {
+  default: 'Default',
+  hire_desc: 'Hire Date (Newest)',
+  name_asc: 'Name (A–Z)',
+  code_asc: 'Code (A–Z)',
+  position_asc: 'Position (A–Z)',
+} as const;
 
 function formatDate(value: string | null | undefined): string {
   if (!value) return '—';
@@ -61,16 +72,35 @@ export default function EmployeePage() {
   const [error, setError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | EmployeeStatus>('all');
-  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
-  const [sortMenuOpen, setSortMenuOpen] = useState(false);
-  const [colMenuOpen, setColMenuOpen] = useState(false);
+  const [statusFilters, setStatusFilters] = useState<EmployeeStatus[]>([]);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [searchTokens, setSearchTokens] = useState<
+    { id: string; field: 'all' | 'name' | 'code' | 'email' | 'position'; value: string }[]
+  >([]);
+  const [groupBy, setGroupBy] = useState<'none' | 'status' | 'employment_type' | 'gender'>('none');
+  const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
-  const [sortField, setSortField] = useState<SortField>('hire_date');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const [sortBy, setSortBy] = useState<keyof typeof SORT_LABELS>('hire_desc');
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortRef = useRef<HTMLDivElement>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
 
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [visibleCols, setVisibleCols] = useState<string[]>([
+    'employee',
+    'hire_date',
+    'gender',
+    'position',
+    'type',
+    'status',
+  ]);
+  const showCol = (key: string) => visibleCols.includes(key);
+
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => {
     if (typeof window === 'undefined') return new Set();
     try {
@@ -84,13 +114,33 @@ export default function EmployeePage() {
     }
     return new Set();
   });
-  const [visibleCols, setVisibleCols] = useState<Record<ColumnKey, boolean>>({
-    hire_date: true,
-    gender: true,
-    position: true,
-    type: true,
-    status: true,
-  });
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (actionsRef.current && !actionsRef.current.contains(e.target as Node)) {
+        setActionsOpen(false);
+      }
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setSortOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const reload = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setSelectedIds([]);
+    try {
+      const res = await employeeApi.list();
+      setEmployees(res.data ?? []);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to load employees.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -126,97 +176,265 @@ export default function EmployeePage() {
     });
   }
 
-  function handleSort(field: SortField) {
-    if (sortField === field) {
-      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortField(field);
-      setSortDir('asc');
-    }
-    setSortMenuOpen(false);
-  }
-
   const filteredAndSorted = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = employees.filter((emp) => {
-      if (statusFilter !== 'all' && emp.status !== statusFilter) return false;
-      if (!q) return true;
-      return (
-        emp.first_name.toLowerCase().includes(q) ||
-        emp.last_name.toLowerCase().includes(q) ||
-        emp.email.toLowerCase().includes(q) ||
-        emp.employee_code.toLowerCase().includes(q) ||
-        (emp.position ?? '').toLowerCase().includes(q)
-      );
+      if (statusFilters.length > 0 && !statusFilters.includes(emp.status)) {
+        return false;
+      }
+      if (favoritesOnly && !favoriteIds.has(emp.id)) {
+        return false;
+      }
+      const fullName = `${emp.first_name} ${emp.last_name}`.toLowerCase();
+      for (const tok of searchTokens) {
+        const tv = tok.value.toLowerCase();
+        if (tok.field === 'name' && !fullName.includes(tv)) return false;
+        if (tok.field === 'code' && !emp.employee_code.toLowerCase().includes(tv)) return false;
+        if (tok.field === 'email' && !emp.email.toLowerCase().includes(tv)) return false;
+        if (tok.field === 'position' && !(emp.position ?? '').toLowerCase().includes(tv)) return false;
+        if (
+          tok.field === 'all' &&
+          !(
+            fullName.includes(tv) ||
+            emp.email.toLowerCase().includes(tv) ||
+            emp.employee_code.toLowerCase().includes(tv) ||
+            (emp.position ?? '').toLowerCase().includes(tv)
+          )
+        ) {
+          return false;
+        }
+      }
+      if (q) {
+        const matchQ =
+          fullName.includes(q) ||
+          emp.email.toLowerCase().includes(q) ||
+          emp.employee_code.toLowerCase().includes(q) ||
+          (emp.position ?? '').toLowerCase().includes(q);
+        if (!matchQ) return false;
+      }
+      return true;
     });
 
+    if (sortBy === 'default') return list;
     return [...list].sort((a, b) => {
-      let cmp = 0;
-      switch (sortField) {
-        case 'name':
-          cmp = `${a.first_name} ${a.last_name}`.localeCompare(
-            `${b.first_name} ${b.last_name}`
-          );
-          break;
-        case 'code':
-          cmp = a.employee_code.localeCompare(b.employee_code);
-          break;
-        case 'hire_date':
-          cmp = a.hire_date.localeCompare(b.hire_date);
-          break;
-        case 'position':
-          cmp = (a.position ?? '').localeCompare(b.position ?? '');
-          break;
-        case 'status':
-          cmp = a.status.localeCompare(b.status);
-          break;
+      if (sortBy === 'hire_desc') {
+        return b.hire_date.localeCompare(a.hire_date);
       }
-      return sortDir === 'asc' ? cmp : -cmp;
+      if (sortBy === 'name_asc') {
+        return `${a.first_name} ${a.last_name}`.localeCompare(
+          `${b.first_name} ${b.last_name}`
+        );
+      }
+      if (sortBy === 'code_asc') {
+        return a.employee_code.localeCompare(b.employee_code);
+      }
+      return (a.position ?? '').localeCompare(b.position ?? '');
     });
-  }, [employees, search, statusFilter, sortField, sortDir]);
+  }, [employees, search, statusFilters, favoritesOnly, favoriteIds, searchTokens, sortBy]);
+
+  const groupedEmployees = useMemo(() => {
+    if (groupBy === 'none') {
+      return [{ key: 'all', label: '', items: filteredAndSorted }];
+    }
+    const groups = new Map<string, { label: string; items: EmployeeResponse[] }>();
+    for (const emp of filteredAndSorted) {
+      let key = 'other';
+      let label = 'Other';
+      if (groupBy === 'status') {
+        key = emp.status;
+        label = emp.status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      } else if (groupBy === 'employment_type') {
+        key = emp.employment_type;
+        label = emp.employment_type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      } else if (groupBy === 'gender') {
+        key = emp.gender || 'other';
+        label = (emp.gender || 'Other').replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+      const existing = groups.get(key);
+      if (existing) {
+        existing.items.push(emp);
+      } else {
+        groups.set(key, { label, items: [emp] });
+      }
+    }
+    return Array.from(groups.entries()).map(([key, val]) => ({
+      key,
+      label: val.label,
+      items: val.items,
+    }));
+  }, [filteredAndSorted, groupBy]);
+
+  const facets: SearchFacet[] = useMemo(() => {
+    const list: SearchFacet[] = [];
+    for (const st of statusFilters) {
+      list.push({
+        id: `status-${st}`,
+        category: 'Status',
+        label: st.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+        group: 'filter',
+        onRemove: () => setStatusFilters((prev) => prev.filter((x) => x !== st)),
+      });
+    }
+    if (favoritesOnly) {
+      list.push({
+        id: 'favorites-only',
+        category: 'Filter',
+        label: 'Starred Only',
+        group: 'filter',
+        onRemove: () => setFavoritesOnly(false),
+      });
+    }
+    for (const tok of searchTokens) {
+      const fieldLabel =
+        tok.field === 'all'
+          ? 'Search'
+          : tok.field.charAt(0).toUpperCase() + tok.field.slice(1);
+      list.push({
+        id: tok.id,
+        category: fieldLabel,
+        label: tok.value,
+        group: 'search',
+        onRemove: () =>
+          setSearchTokens((prev) => prev.filter((x) => x.id !== tok.id)),
+      });
+    }
+    if (groupBy !== 'none') {
+      list.push({
+        id: 'groupby',
+        category: 'Group',
+        label:
+          groupBy === 'status'
+            ? 'Status'
+            : groupBy === 'employment_type'
+              ? 'Employment Type'
+              : 'Gender',
+        group: 'groupby',
+        onRemove: () => {
+          setGroupBy('none');
+          setCollapsedGroups([]);
+        },
+      });
+    }
+    return list;
+  }, [statusFilters, favoritesOnly, searchTokens, groupBy]);
+
+  const filterSections: SearchFilterSection[] = useMemo(
+    () => [
+      {
+        title: 'Status',
+        options: STATUS_OPTIONS.map((st) => ({
+          id: st,
+          label: st.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+          active: statusFilters.includes(st),
+          onToggle: () =>
+            setStatusFilters((prev) =>
+              prev.includes(st) ? prev.filter((x) => x !== st) : [...prev, st]
+            ),
+        })),
+      },
+      {
+        title: 'Quick Filters',
+        options: [
+          {
+            id: 'favorites',
+            label: 'Starred Employees',
+            active: favoritesOnly,
+            onToggle: () => setFavoritesOnly((prev) => !prev),
+          },
+        ],
+      },
+    ],
+    [statusFilters, favoritesOnly]
+  );
+
+  const fieldSuggestions: SearchFieldSuggestion[] = useMemo(() => {
+    const q = search.trim();
+    if (!q) return [];
+    const addToken = (field: 'name' | 'code' | 'email' | 'position') => {
+      setSearchTokens((prev) => [
+        ...prev,
+        { id: `${field}-${Date.now()}-${Math.random()}`, field, value: q },
+      ]);
+      setSearch('');
+    };
+    return [
+      { key: 'name', label: 'Employee Name', onSelect: () => addToken('name') },
+      { key: 'code', label: 'Employee Code', onSelect: () => addToken('code') },
+      { key: 'email', label: 'Email', onSelect: () => addToken('email') },
+      { key: 'position', label: 'Position', onSelect: () => addToken('position') },
+    ];
+  }, [search]);
+
+  function clearAllSearch() {
+    setSearch('');
+    setStatusFilters([]);
+    setFavoritesOnly(false);
+    setSearchTokens([]);
+    setGroupBy('none');
+    setCollapsedGroups([]);
+  }
 
   const allVisibleSelected =
     filteredAndSorted.length > 0 &&
-    filteredAndSorted.every((e) => selectedIds.has(e.id));
+    filteredAndSorted.every((e) => selectedIds.includes(e.id));
 
   function toggleSelectAll() {
     if (allVisibleSelected) {
-      setSelectedIds(new Set());
+      setSelectedIds([]);
     } else {
-      setSelectedIds(new Set(filteredAndSorted.map((e) => e.id)));
+      setSelectedIds(filteredAndSorted.map((e) => e.id));
     }
   }
 
   function toggleSelectRow(id: string) {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }
+
+  function moveRow(fromId: string, toId: string) {
+    if (fromId === toId) return;
+    setEmployees((prev) => {
+      const fromIndex = prev.findIndex((item) => item.id === fromId);
+      const toIndex = prev.findIndex((item) => item.id === toId);
+      if (fromIndex === -1 || toIndex === -1) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
       return next;
     });
   }
 
+  function toggleGroupCollapsed(key: string) {
+    setCollapsedGroups((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  }
+
   async function handleBulkDelete() {
-    if (selectedIds.size === 0) return;
+    if (selectedIds.length === 0) return;
+    setBulkBusy(true);
     setError(null);
-    const count = selectedIds.size;
+    const count = selectedIds.length;
     try {
-      await Promise.all([...selectedIds].map((id) => employeeApi.remove(id)));
-      setEmployees((prev) => prev.filter((e) => !selectedIds.has(e.id)));
-      setSelectedIds(new Set());
+      await Promise.all(selectedIds.map((id) => employeeApi.remove(id)));
       toast.success(
         'Employees deleted',
         `${count} ${count === 1 ? 'employee' : 'employees'} removed.`
       );
+      await reload();
     } catch (err) {
       const message =
         err instanceof ApiError ? err.message : 'Failed to delete selected.';
       setError(message);
       toast.error('Bulk delete failed', message);
+    } finally {
+      setBulkBusy(false);
     }
   }
 
   function handleExportCsv() {
+    if (filteredAndSorted.length === 0) return;
     const headers = [
       'Code',
       'First Name',
@@ -256,297 +474,515 @@ export default function EmployeePage() {
     (e) => e.status === 'on_leave' || e.status === 'probation'
   ).length;
 
-  return (
-    <div className="mx-auto max-w-7xl space-y-4">
-      {/* Top Toolbar */}
-      <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Left: Title + New Button */}
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <h1 className="shrink-0 text-xl font-bold text-slate-900 dark:text-[#F1F5F9]">
-              Employees
-            </h1>
-            <Link
-              href="/employee/new"
-              className="flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-primary/90"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14" />
-                <path d="M12 5v14" />
-              </svg>
-              New Employee
-            </Link>
-          </div>
+  const visibleColCount =
+    2 +
+    ['employee', 'hire_date', 'gender', 'position', 'type', 'status'].filter((k) =>
+      showCol(k)
+    ).length;
 
-          {/* Center: Search + Filter Dropdown */}
-          <div className="relative w-full min-w-[220px] sm:w-[35%]">
-            <div className="flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 transition-colors focus-within:border-primary focus-within:bg-white dark:border-white/[0.08] dark:bg-[#080F1F] dark:focus-within:border-[#22D3EE]/50">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-slate-400">
-                <path d="m21 21-4.34-4.34" />
-                <circle cx="11" cy="11" r="8" />
+  function renderEmployeeRow(emp: EmployeeResponse) {
+    const isChecked = selectedIds.includes(emp.id);
+    const isFav = favoriteIds.has(emp.id);
+    const isDragged = draggedId === emp.id;
+    const isDragOver = dragOverId === emp.id && draggedId !== emp.id;
+
+    return (
+      <tr
+        key={emp.id}
+        draggable
+        onDragStart={() => setDraggedId(emp.id)}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (dragOverId !== emp.id) setDragOverId(emp.id);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (draggedId) moveRow(draggedId, emp.id);
+          setDraggedId(null);
+          setDragOverId(null);
+        }}
+        onDragEnd={() => {
+          setDraggedId(null);
+          setDragOverId(null);
+        }}
+        onClick={() => router.push(`/employee/${emp.id}`)}
+        className={`cursor-pointer transition ${
+          isDragged ? 'opacity-50' : ''
+        } ${
+          isDragOver
+            ? 'bg-primary/10 ring-2 ring-inset ring-primary/50 dark:bg-[#22D3EE]/15 dark:ring-[#22D3EE]/50'
+            : isChecked
+              ? 'bg-primary/5 dark:bg-[#22D3EE]/10'
+              : 'hover:bg-slate-50/70 dark:hover:bg-white/[0.03]'
+        }`}
+      >
+        <td className="w-16 px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={isChecked}
+              onChange={() => toggleSelectRow(emp.id)}
+              aria-label={`Select ${emp.employee_code}`}
+              className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+            />
+            <span
+              title="Drag to reorder"
+              className="cursor-grab text-slate-400 hover:text-slate-600 active:cursor-grabbing dark:text-slate-500 dark:hover:text-slate-300"
+            >
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="9" cy="6" r="1.5" />
+                <circle cx="15" cy="6" r="1.5" />
+                <circle cx="9" cy="12" r="1.5" />
+                <circle cx="15" cy="12" r="1.5" />
+                <circle cx="9" cy="18" r="1.5" />
+                <circle cx="15" cy="18" r="1.5" />
               </svg>
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name, email, code or position…"
-                className="min-w-[140px] flex-1 bg-transparent py-0.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
-              />
-              <button
-                type="button"
-                onClick={() => setFilterMenuOpen((v) => !v)}
-                title="Filter by status"
-                className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
-                  statusFilter !== 'all'
-                    ? 'bg-primary/10 text-primary dark:bg-[#06B6D4]/20 dark:text-[#22D3EE]'
-                    : 'text-slate-500 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:bg-white/10'
+            </span>
+          </div>
+        </td>
+        <td className="w-9 py-3.5 pl-0 pr-1" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            onClick={() => toggleFavorite(emp.id)}
+            aria-label={`Star ${emp.first_name} ${emp.last_name}`}
+            aria-pressed={isFav}
+            className={`rounded p-1 transition-colors hover:bg-slate-100 dark:hover:bg-white/10 ${
+              isFav ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'
+            }`}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill={isFav ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
+            </svg>
+          </button>
+        </td>
+        {showCol('employee') && (
+          <td className="px-4 py-3.5">
+            <div className="min-w-0 max-w-[300px]">
+              <p className="truncate font-medium text-slate-900 dark:text-[#F1F5F9]">
+                {emp.first_name} {emp.last_name}
+              </p>
+              <p className="truncate text-xs tabular-nums text-slate-400">
+                {emp.employee_code} · {emp.email}
+              </p>
+            </div>
+          </td>
+        )}
+        {showCol('hire_date') && (
+          <td className="whitespace-nowrap px-4 py-3.5 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+            {formatDate(emp.hire_date)}
+          </td>
+        )}
+        {showCol('gender') && (
+          <td className="px-4 py-3.5 text-xs capitalize text-slate-700 dark:text-slate-300">
+            {emp.gender || 'Other'}
+          </td>
+        )}
+        {showCol('position') && (
+          <td className="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-300">
+            {emp.position || '—'}
+          </td>
+        )}
+        {showCol('type') && (
+          <td className="whitespace-nowrap px-4 py-3.5 text-xs capitalize text-slate-500 dark:text-slate-400">
+            {emp.employment_type.replace(/_/g, ' ')}
+          </td>
+        )}
+        {showCol('status') && (
+          <td className="px-4 py-3.5">
+            <span
+              className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
+                STATUS_BADGE[emp.status]
+              }`}
+            >
+              {emp.status.replace(/_/g, ' ')}
+            </span>
+          </td>
+        )}
+      </tr>
+    );
+  }
+
+  function renderEmployeeCard(emp: EmployeeResponse) {
+    const isChecked = selectedIds.includes(emp.id);
+    const isFav = favoriteIds.has(emp.id);
+    const isDragged = draggedId === emp.id;
+    const isDragOver = dragOverId === emp.id && draggedId !== emp.id;
+
+    return (
+      <div
+        key={emp.id}
+        draggable
+        onDragStart={() => setDraggedId(emp.id)}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (dragOverId !== emp.id) setDragOverId(emp.id);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (draggedId) moveRow(draggedId, emp.id);
+          setDraggedId(null);
+          setDragOverId(null);
+        }}
+        onDragEnd={() => {
+          setDraggedId(null);
+          setDragOverId(null);
+        }}
+        onClick={() => router.push(`/employee/${emp.id}`)}
+        className={`group flex cursor-pointer flex-col justify-between rounded-2xl border p-4 shadow-2xs transition hover:shadow-md ${
+          isDragged ? 'opacity-50' : ''
+        } ${
+          isDragOver
+            ? 'border-primary ring-2 ring-primary/40 dark:border-[#22D3EE] dark:ring-[#22D3EE]/40'
+            : isChecked
+              ? 'border-primary bg-primary/5 dark:border-[#22D3EE] dark:bg-[#22D3EE]/10'
+              : 'border-slate-200/80 bg-white hover:border-slate-300 dark:border-cyan-500/15 dark:bg-[#111C35] dark:hover:border-cyan-500/35'
+        }`}
+      >
+        <div>
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs font-semibold text-primary dark:text-[#22D3EE]">
+                {emp.employee_code}
+              </span>
+              <span
+                className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium capitalize ${
+                  STATUS_BADGE[emp.status]
                 }`}
               >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" />
+                {emp.status.replace(/_/g, ' ')}
+              </span>
+            </div>
+            <div
+              className="flex items-center gap-1"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => toggleFavorite(emp.id)}
+                aria-label={`Star ${emp.first_name} ${emp.last_name}`}
+                aria-pressed={isFav}
+                className={`rounded p-1 transition-colors hover:bg-slate-100 dark:hover:bg-white/10 ${
+                  isFav ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'
+                }`}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill={isFav ? 'currentColor' : 'none'}
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
                 </svg>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              </button>
+              <input
+                type="checkbox"
+                checked={isChecked}
+                onChange={() => toggleSelectRow(emp.id)}
+                aria-label={`Select ${emp.employee_code}`}
+                className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+              />
+            </div>
+          </div>
+          <h3 className="mt-2.5 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+            {emp.first_name} {emp.last_name}
+          </h3>
+          <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+            {emp.email}
+          </p>
+          <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+            {emp.position || 'No position'} ·{' '}
+            <span className="capitalize">
+              {emp.employment_type.replace(/_/g, ' ')}
+            </span>
+          </p>
+        </div>
+        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-400 dark:border-white/[0.08]">
+          <span className="capitalize">{emp.gender || 'Other'}</span>
+          <span>Hired {formatDate(emp.hire_date)}</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Page Title */}
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
+          Employees
+        </h1>
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          Manage employee directory, positions, employment types, and onboarding status.
+        </p>
+      </div>
+
+      {/* Odoo-style Top Toolbar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-xs lg:flex-row lg:items-center lg:justify-between dark:border-cyan-500/15 dark:bg-[#111C35]">
+        {/* Left: Add + Actions */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/employee/new"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90"
+          >
+            + New Employee
+          </Link>
+
+          {selectedIds.length > 0 && (
+            <div ref={actionsRef} className="relative">
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => setActionsOpen((o) => !o)}
+                aria-expanded={actionsOpen}
+                aria-haspopup="menu"
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-60 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-[#F1F5F9] dark:hover:bg-white/[0.06]"
+              >
+                <span>Actions ({selectedIds.length})</span>
+                <svg
+                  className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
+                    actionsOpen ? 'rotate-180' : ''
+                  }`}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
                   <path d="m6 9 6 6 6-6" />
                 </svg>
               </button>
-            </div>
 
-            {filterMenuOpen && (
-              <div className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-cyan-500/20 dark:bg-[#111C35]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter('all');
-                    setFilterMenuOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium ${
-                    statusFilter === 'all'
-                      ? 'bg-primary/10 text-primary dark:text-[#22D3EE]'
-                      : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5'
-                  }`}
+              {actionsOpen && (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full z-40 mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-cyan-500/20 dark:bg-[#111C35]"
                 >
-                  <span>All Statuses</span>
-                  {statusFilter === 'all' && <span>✓</span>}
-                </button>
-                {STATUS_OPTIONS.map((st) => (
+                  {selectedIds.length === 1 && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActionsOpen(false);
+                        router.push(`/employee/${selectedIds[0]}`);
+                      }}
+                      className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                    >
+                      View / Edit Profile
+                    </button>
+                  )}
                   <button
-                    key={st}
+                    type="button"
+                    role="menuitem"
+                    disabled={bulkBusy}
+                    onClick={() => {
+                      setActionsOpen(false);
+                      handleBulkDelete();
+                    }}
+                    className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                  >
+                    Delete Selected
+                  </button>
+                  <div className="my-1 border-t border-slate-100 dark:border-white/[0.08]" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setActionsOpen(false);
+                      setSelectedIds([]);
+                    }}
+                    className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
+                  >
+                    Clear Selection
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Center: Odoo Search Bar */}
+        <div className="w-full min-w-[260px] flex-1 lg:max-w-xl">
+          <OdooSearchBar
+            query={search}
+            onQueryChange={setSearch}
+            facets={facets}
+            filterSections={filterSections}
+            groupByOptions={[
+              {
+                id: 'status',
+                label: 'Status',
+                active: groupBy === 'status',
+                onToggle: () => {
+                  setGroupBy((g) => (g === 'status' ? 'none' : 'status'));
+                  setCollapsedGroups([]);
+                },
+              },
+              {
+                id: 'employment_type',
+                label: 'Employment Type',
+                active: groupBy === 'employment_type',
+                onToggle: () => {
+                  setGroupBy((g) =>
+                    g === 'employment_type' ? 'none' : 'employment_type'
+                  );
+                  setCollapsedGroups([]);
+                },
+              },
+              {
+                id: 'gender',
+                label: 'Gender',
+                active: groupBy === 'gender',
+                onToggle: () => {
+                  setGroupBy((g) => (g === 'gender' ? 'none' : 'gender'));
+                  setCollapsedGroups([]);
+                },
+              },
+            ]}
+            fieldSuggestions={fieldSuggestions}
+            onClearAll={clearAllSearch}
+            placeholder="Search by name, email, code, or position..."
+          />
+        </div>
+
+        {/* Right: Export + Sort + Icon View Switcher */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={filteredAndSorted.length === 0}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-slate-200 dark:hover:bg-white/[0.06]"
+          >
+            <svg className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Export</span>
+          </button>
+
+          <div ref={sortRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setSortOpen((o) => !o)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-slate-200 dark:hover:bg-white/[0.06]"
+            >
+              <svg className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                <path d="m3 16 4 4 4-4" />
+                <path d="M7 20V4" />
+                <path d="m21 8-4-4-4 4" />
+                <path d="M17 4v16" />
+              </svg>
+              <span>Sort: {SORT_LABELS[sortBy]}</span>
+            </button>
+            {sortOpen && (
+              <div className="absolute right-0 top-full z-40 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-cyan-500/20 dark:bg-[#111C35]">
+                {(Object.keys(SORT_LABELS) as (keyof typeof SORT_LABELS)[]).map((key) => (
+                  <button
+                    key={key}
                     type="button"
                     onClick={() => {
-                      setStatusFilter(st);
-                      setFilterMenuOpen(false);
+                      setSortBy(key);
+                      setSortOpen(false);
                     }}
-                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium capitalize ${
-                      statusFilter === st
-                        ? 'bg-primary/10 text-primary dark:text-[#22D3EE]'
-                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5'
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
+                      sortBy === key
+                        ? 'bg-primary/10 text-primary dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]'
+                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]'
                     }`}
                   >
-                    <span>{st.replace(/_/g, ' ')}</span>
-                    {statusFilter === st && <span>✓</span>}
+                    <span>{SORT_LABELS[key]}</span>
+                    {sortBy === key && <span>✓</span>}
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Right: Export, Sort, View Switcher */}
-          <div className="flex flex-1 items-center justify-end gap-2">
+          <div className="inline-flex h-9 items-center overflow-hidden rounded-xl border border-slate-200 bg-white p-0.5 dark:border-white/[0.1] dark:bg-[#080F1F]">
             <button
               type="button"
-              onClick={handleExportCsv}
-              disabled={filteredAndSorted.length === 0}
-              className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.08] dark:text-[#F1F5F9] dark:hover:bg-white/5"
+              aria-label="List view"
+              onClick={() => setViewMode('list')}
+              className={`inline-flex h-7 w-8 items-center justify-center rounded-lg transition ${
+                viewMode === 'list'
+                  ? 'bg-primary text-white shadow-2xs'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              }`}
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 15V3" />
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <path d="m7 10 5 5 5-5" />
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" />
+                <line x1="3" y1="12" x2="3.01" y2="12" />
+                <line x1="3" y1="18" x2="3.01" y2="18" />
               </svg>
-              Export
             </button>
-
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setSortMenuOpen((v) => !v)}
-                className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/[0.08] dark:text-[#F1F5F9] dark:hover:bg-white/5"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m21 16-4 4-4-4" />
-                  <path d="M17 20V4" />
-                  <path d="m3 8 4-4 4 4" />
-                  <path d="M7 4v16" />
-                </svg>
-                <span className="hidden max-w-[120px] truncate sm:inline">Sort by</span>
-              </button>
-
-              {sortMenuOpen && (
-                <div className="absolute right-0 top-full z-30 mt-1.5 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-cyan-500/20 dark:bg-[#111C35]">
-                  {(
-                    [
-                      ['name', 'Name'],
-                      ['code', 'Employee Code'],
-                      ['hire_date', 'Hire Date'],
-                      ['position', 'Position'],
-                      ['status', 'Status'],
-                    ] as Array<[SortField, string]>
-                  ).map(([field, label]) => (
-                    <button
-                      key={field}
-                      type="button"
-                      onClick={() => handleSort(field)}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium ${
-                        sortField === field
-                          ? 'bg-primary/10 text-primary dark:text-[#22D3EE]'
-                          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5'
-                      }`}
-                    >
-                      <span>{label}</span>
-                      {sortField === field && (
-                        <span>{sortDir === 'asc' ? '↑' : '↓'}</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div
-              role="group"
-              aria-label="Display record type"
-              className="flex h-9 items-center gap-0.5 rounded-lg border border-slate-200 p-0.5 dark:border-white/[0.08]"
+            <button
+              type="button"
+              aria-label="Kanban view"
+              onClick={() => setViewMode('kanban')}
+              className={`inline-flex h-7 w-8 items-center justify-center rounded-lg transition ${
+                viewMode === 'kanban'
+                  ? 'bg-primary text-white shadow-2xs'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              }`}
             >
-              <button
-                type="button"
-                title="List view"
-                aria-label="List view"
-                aria-pressed={viewMode === 'list'}
-                onClick={() => setViewMode('list')}
-                className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-                  viewMode === 'list'
-                    ? 'bg-primary text-white'
-                    : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600 dark:hover:bg-white/5'
-                }`}
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                title="Card grid view"
-                aria-label="Card grid view"
-                aria-pressed={viewMode === 'grid'}
-                onClick={() => setViewMode('grid')}
-                className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-                  viewMode === 'grid'
-                    ? 'bg-primary text-white'
-                    : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600 dark:hover:bg-white/5'
-                }`}
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect width="7" height="7" x="3" y="3" rx="1" />
-                  <rect width="7" height="7" x="14" y="3" rx="1" />
-                  <rect width="7" height="7" x="14" y="14" rx="1" />
-                  <rect width="7" height="7" x="3" y="14" rx="1" />
-                </svg>
-              </button>
-            </div>
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <rect x="14" y="14" width="7" height="7" rx="1" />
+              </svg>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* 3 Summary KPI Cards */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-cyan-500/15 dark:bg-[#111C35]">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <polyline points="16 11 18 13 22 9" />
-            </svg>
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Active Staff
-            </p>
-            <p className="text-lg font-bold tabular-nums text-slate-900 dark:text-[#F1F5F9]">
-              {activeCount}
-            </p>
-          </div>
-          <span className="ml-auto text-xs tabular-nums text-slate-400">
-            {employees.length ? Math.round((activeCount / employees.length) * 100) : 0}%
-          </span>
+      {/* Summary Cards */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            Active Workforce
+          </p>
+          <p className="mt-1 text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+            {activeCount}
+          </p>
         </div>
-
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-cyan-500/15 dark:bg-[#111C35]">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 6v6l4 2" />
-            </svg>
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Leave & Probation
-            </p>
-            <p className="text-lg font-bold tabular-nums text-slate-900 dark:text-[#F1F5F9]">
-              {leaveOrProbationCount}
-            </p>
-          </div>
-          <span className="ml-auto text-xs tabular-nums text-slate-400">
-            {leaveOrProbationCount} records
-          </span>
+        <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            On Leave / Probation
+          </p>
+          <p className="mt-1 text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">
+            {leaveOrProbationCount}
+          </p>
         </div>
-
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-cyan-500/15 dark:bg-[#111C35]">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-[#06B6D4]/15 dark:text-[#22D3EE]">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Total Directory
-            </p>
+        <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            Total Directory
+          </p>
+          <div className="mt-1 flex items-baseline justify-between">
             <p className="text-lg font-bold tabular-nums text-slate-900 dark:text-[#F1F5F9]">
               {employees.length}
             </p>
+            <span className="text-xs tabular-nums text-slate-400">
+              {filteredAndSorted.length} shown
+            </span>
           </div>
-          <span className="ml-auto text-xs tabular-nums text-slate-400">
-            {filteredAndSorted.length} shown
-          </span>
         </div>
       </div>
-
-      {/* Bulk Selection Bar */}
-      {selectedIds.size > 0 && (
-        <div className="flex items-center justify-between rounded-xl border border-primary/30 bg-primary/5 px-4 py-2.5 text-xs dark:border-[#22D3EE]/30 dark:bg-[#111C35]">
-          <span className="font-medium text-slate-800 dark:text-[#F1F5F9]">
-            {selectedIds.size} employee{selectedIds.size > 1 ? 's' : ''} selected
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedIds(new Set())}
-              className="rounded-lg px-2.5 py-1 text-slate-600 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-white/10"
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              onClick={handleBulkDelete}
-              className="rounded-lg bg-rose-600 px-3 py-1 font-semibold text-white transition hover:bg-rose-500"
-            >
-              Delete Selected
-            </button>
-          </div>
-        </div>
-      )}
 
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
@@ -554,269 +990,106 @@ export default function EmployeePage() {
         </div>
       )}
 
-      {/* List View or Card Grid View */}
-      {viewMode === 'list' ? (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-cyan-500/15 dark:bg-[#111C35]">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+      {/* Main Content */}
+      {loading ? (
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          Loading employees...
+        </div>
+      ) : filteredAndSorted.length === 0 ? (
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          No employees found.
+        </div>
+      ) : viewMode === 'list' ? (
+        <div className="rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
+          <div className="overflow-x-auto rounded-2xl">
+            <table className="w-full min-w-[760px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-white/[0.08]">
-                  <th className="w-10 py-3 pl-3 pr-2">
-                    <input
-                      type="checkbox"
-                      checked={allVisibleSelected}
-                      onChange={toggleSelectAll}
-                      aria-label="Select all visible rows"
-                      className="h-3.5 w-3.5 cursor-pointer accent-primary"
-                    />
+                <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-slate-400">
+                  <th className="w-16 px-4 py-3.5">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={allVisibleSelected}
+                        onChange={toggleSelectAll}
+                        aria-label="Select all visible rows"
+                        className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                      />
+                      <ColumnVisibilityMenu
+                        columns={[
+                          { key: 'employee', label: 'Employee' },
+                          { key: 'hire_date', label: 'Hire Date' },
+                          { key: 'gender', label: 'Gender' },
+                          { key: 'position', label: 'Position' },
+                          { key: 'type', label: 'Type' },
+                          { key: 'status', label: 'Status' },
+                        ]}
+                        visibleKeys={visibleCols}
+                        onChange={setVisibleCols}
+                      />
+                    </div>
                   </th>
-                  <th className="w-9 py-3 pl-0 pr-1">
+                  <th className="w-9 py-3.5 pl-0 pr-1">
                     <span className="sr-only">Favorite</span>
                   </th>
-                  <th className="select-none px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    <button
-                      type="button"
-                      onClick={() => handleSort('name')}
-                      className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-primary dark:hover:text-[#22D3EE]"
-                    >
-                      Employee
-                    </button>
-                  </th>
-                  {visibleCols.hire_date && (
-                    <th className="select-none px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('hire_date')}
-                        className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-primary dark:hover:text-[#22D3EE]"
-                      >
-                        Hire Date
-                      </button>
-                    </th>
-                  )}
-                  {visibleCols.gender && (
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Gender
-                    </th>
-                  )}
-                  {visibleCols.position && (
-                    <th className="select-none px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('position')}
-                        className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-primary dark:hover:text-[#22D3EE]"
-                      >
-                        Position
-                      </button>
-                    </th>
-                  )}
-                  {visibleCols.type && (
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Type
-                    </th>
-                  )}
-                  {visibleCols.status && (
-                    <th className="select-none px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('status')}
-                        className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-primary dark:hover:text-[#22D3EE]"
-                      >
-                        Status
-                      </button>
-                    </th>
-                  )}
-                  <th className="relative w-12 px-3 py-3 text-right">
-                    <button
-                      type="button"
-                      title="Show or hide columns"
-                      aria-label="Show or hide columns"
-                      onClick={() => setColMenuOpen((v) => !v)}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10"
-                    >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect width="18" height="18" x="3" y="3" rx="2" />
-                        <path d="M9 3v18M15 3v18" />
-                      </svg>
-                    </button>
-
-                    {colMenuOpen && (
-                      <div className="absolute right-3 top-full z-30 mt-1 w-40 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl dark:border-cyan-500/20 dark:bg-[#111C35]">
-                        {(Object.keys(COLUMN_LABELS) as ColumnKey[]).map((key) => (
-                          <label
-                            key={key}
-                            className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={visibleCols[key]}
-                              onChange={() =>
-                                setVisibleCols((prev) => ({
-                                  ...prev,
-                                  [key]: !prev[key],
-                                }))
-                              }
-                              className="h-3.5 w-3.5 accent-primary"
-                            />
-                            <span>{COLUMN_LABELS[key]}</span>
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                  </th>
+                  {showCol('employee') && <th className="px-4 py-3.5">Employee</th>}
+                  {showCol('hire_date') && <th className="px-4 py-3.5">Hire Date</th>}
+                  {showCol('gender') && <th className="px-4 py-3.5">Gender</th>}
+                  {showCol('position') && <th className="px-4 py-3.5">Position</th>}
+                  {showCol('type') && <th className="px-4 py-3.5">Type</th>}
+                  {showCol('status') && <th className="px-4 py-3.5">Status</th>}
                 </tr>
               </thead>
-
               <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-                {loading ? (
-                  <tr>
-                    <td colSpan={9} className="px-4 py-12 text-center text-xs text-slate-500">
-                      Loading employees...
-                    </td>
-                  </tr>
-                ) : filteredAndSorted.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="px-4 py-12 text-center text-xs text-slate-500">
-                      No employees found.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredAndSorted.map((emp) => {
-                    const isChecked = selectedIds.has(emp.id);
-                    const isFav = favoriteIds.has(emp.id);
-                    return (
-                      <tr
-                        key={emp.id}
-                        onClick={() => router.push(`/employee/${emp.id}`)}
-                        className="cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.03]"
-                      >
-                        <td
-                          className="w-10 py-3 pl-3 pr-2"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleSelectRow(emp.id)}
-                            aria-label={`Select ${emp.employee_code}`}
-                            className="h-3.5 w-3.5 cursor-pointer accent-primary"
-                          />
-                        </td>
-                        <td
-                          className="w-9 py-3 pl-0 pr-1"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => toggleFavorite(emp.id)}
-                            aria-label={`Star ${emp.first_name} ${emp.last_name}`}
-                            aria-pressed={isFav}
-                            className={`rounded p-1 transition-colors hover:bg-slate-100 dark:hover:bg-white/10 ${
-                              isFav ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'
-                            }`}
+                {groupBy === 'none'
+                  ? filteredAndSorted.map((emp) => renderEmployeeRow(emp))
+                  : groupedEmployees.map((group) => {
+                      const isCollapsed = collapsedGroups.includes(group.key);
+                      return (
+                        <Fragment key={group.key}>
+                          <tr
+                            onClick={() => toggleGroupCollapsed(group.key)}
+                            className="cursor-pointer bg-slate-50/90 hover:bg-slate-100/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.07]"
                           >
-                            <svg
-                              width="16"
-                              height="16"
-                              viewBox="0 0 24 24"
-                              fill={isFav ? 'currentColor' : 'none'}
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
+                            <td
+                              colSpan={visibleColCount}
+                              className="px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
                             >
-                              <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
-                            </svg>
-                          </button>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="min-w-0 max-w-[300px]">
-                            <p className="truncate font-medium text-slate-900 dark:text-[#F1F5F9]">
-                              {emp.first_name} {emp.last_name}
-                            </p>
-                            <p className="truncate text-xs tabular-nums text-slate-400">
-                              {emp.employee_code} · {emp.email}
-                            </p>
-                          </div>
-                        </td>
-                        {visibleCols.hire_date && (
-                          <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-500 dark:text-slate-400">
-                            {formatDate(emp.hire_date)}
-                          </td>
-                        )}
-                        {visibleCols.gender && (
-                          <td className="px-4 py-3 text-xs capitalize text-slate-700 dark:text-slate-300">
-                            {emp.gender || 'Other'}
-                          </td>
-                        )}
-                        {visibleCols.position && (
-                          <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
-                            {emp.position || '—'}
-                          </td>
-                        )}
-                        {visibleCols.type && (
-                          <td className="whitespace-nowrap px-4 py-3 text-xs capitalize text-slate-500 dark:text-slate-400">
-                            {emp.employment_type.replace(/_/g, ' ')}
-                          </td>
-                        )}
-                        {visibleCols.status && (
-                          <td className="px-4 py-3">
-                            <span
-                              className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
-                                STATUS_BADGE[emp.status]
-                              }`}
-                            >
-                              {emp.status.replace(/_/g, ' ')}
-                            </span>
-                          </td>
-                        )}
-                        <td className="w-12 px-3 py-3 text-right text-xs text-slate-400">
-                          →
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
+                              <div className="flex items-center gap-2">
+                                <span className="text-[10px] text-slate-400">
+                                  {isCollapsed ? '▶' : '▼'}
+                                </span>
+                                <span>{group.label}</span>
+                                <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                                  {group.items.length}
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                          {!isCollapsed &&
+                            group.items.map((emp) => renderEmployeeRow(emp))}
+                        </Fragment>
+                      );
+                    })}
               </tbody>
             </table>
           </div>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredAndSorted.map((emp) => (
-            <div
-              key={emp.id}
-              onClick={() => router.push(`/employee/${emp.id}`)}
-              className="group flex cursor-pointer flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition hover:border-primary/50 hover:shadow-md dark:border-cyan-500/15 dark:bg-[#111C35] dark:hover:border-[#22D3EE]/50"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <span className="font-mono text-xs font-semibold text-primary dark:text-[#22D3EE]">
-                    {emp.employee_code}
-                  </span>
-                  <span
-                    className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ${
-                      STATUS_BADGE[emp.status]
-                    }`}
-                  >
-                    {emp.status.replace(/_/g, ' ')}
+        <div className="space-y-6">
+          {groupedEmployees.map((group) => (
+            <div key={group.key} className="space-y-3">
+              {groupBy !== 'none' && (
+                <div className="flex items-center gap-2">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {group.label}
+                  </h2>
+                  <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                    {group.items.length}
                   </span>
                 </div>
-                <h3 className="mt-3 text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                  {emp.first_name} {emp.last_name}
-                </h3>
-                <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                  {emp.email}
-                </p>
-                <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
-                  {emp.position || 'No position'} ·{' '}
-                  <span className="capitalize">
-                    {emp.employment_type.replace(/_/g, ' ')}
-                  </span>
-                </p>
-              </div>
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-400 dark:border-white/[0.08]">
-                <span className="capitalize">{emp.gender || 'Other'}</span>
-                <span>Hired {formatDate(emp.hire_date)}</span>
+              )}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {group.items.map((emp) => renderEmployeeCard(emp))}
               </div>
             </div>
           ))}

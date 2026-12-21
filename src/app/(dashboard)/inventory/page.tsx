@@ -27,7 +27,7 @@ const INVENTORY_MODULES = [
     title: "Suppliers",
     description:
       "Manage vendors, supplier contacts, and supplier type settings.",
-    href: "/suppliers",
+    href: "/suppliers/list",
     icon: "truck" as const,
   },
   {
