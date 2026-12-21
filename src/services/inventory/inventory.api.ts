@@ -1,6 +1,10 @@
 import { http } from '@/services/http';
 import type { ApiResponse } from '@/types/api.types';
 import type {
+  BrandCreateRequest,
+  BrandListParams,
+  BrandResponse,
+  BrandUpdateRequest,
   CategoryCreateRequest,
   CategoryListParams,
   CategoryResponse,
@@ -21,6 +25,10 @@ const INVENTORY_SETTING_PREFIX = INVENTORY_BASE_URL
 const CATEGORY_PREFIX = INVENTORY_BASE_URL
   ? `${INVENTORY_BASE_URL}/api/v1/categories`
   : '/api/v1/categories';
+
+const BRAND_PREFIX = INVENTORY_BASE_URL
+  ? `${INVENTORY_BASE_URL}/api/v1/brands`
+  : '/api/v1/brands';
 
 function buildQuery(
   params?: Record<string, string | number | boolean | undefined>
@@ -107,5 +115,35 @@ export const categoryApi = {
 
   remove(categoryId: string): Promise<void> {
     return http.delete<void>(`${CATEGORY_PREFIX}/${categoryId}`);
+  },
+};
+
+export const brandApi = {
+  list(params?: BrandListParams): Promise<ApiResponse<BrandResponse[]>> {
+    return http.get<ApiResponse<BrandResponse[]>>(
+      `${BRAND_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getById(brandId: string): Promise<ApiResponse<BrandResponse>> {
+    return http.get<ApiResponse<BrandResponse>>(`${BRAND_PREFIX}/${brandId}`);
+  },
+
+  create(payload: BrandCreateRequest): Promise<ApiResponse<BrandResponse>> {
+    return http.post<ApiResponse<BrandResponse>>(BRAND_PREFIX, payload);
+  },
+
+  update(
+    brandId: string,
+    payload: BrandUpdateRequest
+  ): Promise<ApiResponse<BrandResponse>> {
+    return http.patch<ApiResponse<BrandResponse>>(
+      `${BRAND_PREFIX}/${brandId}`,
+      payload
+    );
+  },
+
+  remove(brandId: string): Promise<void> {
+    return http.delete<void>(`${BRAND_PREFIX}/${brandId}`);
   },
 };
