@@ -7,11 +7,13 @@ import {
   brandApi,
   categoryApi,
   inventorySettingApi,
+  unitApi,
   type BrandResponse,
   type CategoryResponse,
   type CostingMethod,
   type InventorySettingCreateRequest,
   type InventorySettingResponse,
+  type UnitResponse,
 } from "@/services/inventory";
 import {
   branchApi,
@@ -22,7 +24,7 @@ import {
 import { toast } from "@/stores/useToastStore";
 import { ApiError } from "@/types/api.types";
 
-type InventoryTab = "categories" | "brands" | "stock" | "sku_barcode" | "tracking";
+type InventoryTab = "categories" | "brands" | "units" | "stock" | "sku_barcode" | "tracking";
 
 function formatShortDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", {
@@ -84,6 +86,7 @@ function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
 interface InlineCatalogItem {
   id: string;
   name: string;
+  symbol?: string;
   description: string | null;
   is_active: boolean;
   created_at: string;
@@ -94,12 +97,18 @@ interface InlineCatalogSectionProps {
   subtitle: string;
   namePlaceholder: string;
   emptyText: string;
+  showSymbol?: boolean;
   items: InlineCatalogItem[];
-  onCreate: (name: string, description: string | null) => Promise<void>;
+  onCreate: (
+    name: string,
+    description: string | null,
+    symbol?: string,
+  ) => Promise<void>;
   onUpdate: (
     item: InlineCatalogItem,
     name: string,
     description: string | null,
+    symbol?: string,
   ) => Promise<void>;
   onToggleStatus: (item: InlineCatalogItem) => Promise<void>;
   onDelete: (item: InlineCatalogItem) => Promise<void>;
@@ -110,6 +119,7 @@ function InlineCatalogSection({
   subtitle,
   namePlaceholder,
   emptyText,
+  showSymbol = false,
   items,
   onCreate,
   onUpdate,
@@ -117,23 +127,38 @@ function InlineCatalogSection({
   onDelete,
 }: InlineCatalogSectionProps) {
   const [newName, setNewName] = useState("");
+  const [newSymbol, setNewSymbol] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [editingSymbol, setEditingSymbol] = useState("");
   const [editingDesc, setEditingDesc] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
   async function handleAdd() {
     const trimmed = newName.trim();
-    if (trimmed.length < 2) {
-      toast.error("Invalid name", `${singularLabel} name must be at least 2 characters.`);
+    const trimmedSymbol = newSymbol.trim();
+    if (trimmed.length < (showSymbol ? 1 : 2)) {
+      toast.error(
+        "Invalid name",
+        `${singularLabel} name must be at least ${showSymbol ? 1 : 2} character${showSymbol ? "" : "s"}.`,
+      );
+      return;
+    }
+    if (showSymbol && !trimmedSymbol) {
+      toast.error("Invalid symbol", "Unit symbol is required (e.g. kg, pcs).");
       return;
     }
     setAdding(true);
     try {
-      await onCreate(trimmed, newDesc.trim() || null);
+      await onCreate(
+        trimmed,
+        newDesc.trim() || null,
+        showSymbol ? trimmedSymbol : undefined,
+      );
       setNewName("");
+      setNewSymbol("");
       setNewDesc("");
     } finally {
       setAdding(false);
@@ -142,18 +167,35 @@ function InlineCatalogSection({
 
   async function handleSaveEdit(item: InlineCatalogItem) {
     const trimmed = editingName.trim();
+    const trimmedSymbol = editingSymbol.trim();
     const nextDesc = editingDesc.trim() || null;
-    if (trimmed.length < 2) {
-      toast.error("Invalid name", `${singularLabel} name must be at least 2 characters.`);
+    if (trimmed.length < (showSymbol ? 1 : 2)) {
+      toast.error(
+        "Invalid name",
+        `${singularLabel} name must be at least ${showSymbol ? 1 : 2} character${showSymbol ? "" : "s"}.`,
+      );
       return;
     }
-    if (trimmed === item.name && nextDesc === (item.description ?? null)) {
+    if (showSymbol && !trimmedSymbol) {
+      toast.error("Invalid symbol", "Unit symbol is required (e.g. kg, pcs).");
+      return;
+    }
+    if (
+      trimmed === item.name &&
+      nextDesc === (item.description ?? null) &&
+      (!showSymbol || trimmedSymbol === (item.symbol ?? ""))
+    ) {
       setEditingId(null);
       return;
     }
     setBusyId(item.id);
     try {
-      await onUpdate(item, trimmed, nextDesc);
+      await onUpdate(
+        item,
+        trimmed,
+        nextDesc,
+        showSymbol ? trimmedSymbol : undefined,
+      );
       setEditingId(null);
     } finally {
       setBusyId(null);
@@ -196,6 +238,21 @@ function InlineCatalogSection({
             placeholder={namePlaceholder}
             className="h-9 w-48 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0D87FF] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0D87FF] dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
           />
+          {showSymbol && (
+            <input
+              type="text"
+              value={newSymbol}
+              onChange={(e) => setNewSymbol(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleAdd();
+                }
+              }}
+              placeholder="Symbol (e.g. kg)..."
+              className="h-9 w-36 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0D87FF] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0D87FF] dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
+            />
+          )}
           <input
             type="text"
             value={newDesc}
@@ -225,6 +282,7 @@ function InlineCatalogSection({
           <thead className="border-b border-slate-200 bg-slate-50 text-left text-slate-500 dark:border-white/[0.08] dark:bg-[#080F1F]/60 dark:text-slate-400">
             <tr>
               <th className="px-4 py-3 font-medium">Name</th>
+              {showSymbol && <th className="px-4 py-3 font-medium">Symbol</th>}
               <th className="px-4 py-3 font-medium">Description</th>
               <th className="px-4 py-3 font-medium">Status</th>
               <th className="px-4 py-3 font-medium">Created</th>
@@ -235,7 +293,7 @@ function InlineCatalogSection({
             {items.length === 0 ? (
               <tr>
                 <td
-                  colSpan={5}
+                  colSpan={showSymbol ? 6 : 5}
                   className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400"
                 >
                   {emptyText}
@@ -274,6 +332,31 @@ function InlineCatalogSection({
                         </span>
                       )}
                     </td>
+                    {showSymbol && (
+                      <td className="px-4 py-2.5">
+                        {isEditing ? (
+                          <input
+                            aria-label={`Symbol for ${item.name}`}
+                            disabled={isBusy}
+                            value={editingSymbol}
+                            onChange={(e) => setEditingSymbol(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleSaveEdit(item);
+                              } else if (e.key === "Escape") {
+                                setEditingId(null);
+                              }
+                            }}
+                            className="h-8 w-24 rounded-lg border border-slate-200 px-3 py-1 font-mono text-sm text-slate-900 outline-none focus:border-[#0D87FF] focus:ring-1 focus:ring-[#0D87FF] disabled:bg-slate-50 disabled:text-slate-500 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
+                          />
+                        ) : (
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-medium text-slate-700 dark:bg-white/[0.06] dark:text-slate-300">
+                            {item.symbol ?? "—"}
+                          </span>
+                        )}
+                      </td>
+                    )}
                     <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400">
                       {isEditing ? (
                         <input
@@ -386,6 +469,7 @@ function InlineCatalogSection({
                             onClick={() => {
                               setEditingId(item.id);
                               setEditingName(item.name);
+                              setEditingSymbol(item.symbol ?? "");
                               setEditingDesc(item.description ?? "");
                             }}
                             className="rounded p-1.5 text-slate-400 transition hover:bg-[#EAF5FE] hover:text-[#0D87FF] dark:hover:bg-[#22D3EE]/10 dark:hover:text-[#22D3EE]"
@@ -459,6 +543,7 @@ export default function InventorySettingPage() {
   const [warehouses, setWarehouses] = useState<WarehouseResponse[]>([]);
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [brands, setBrands] = useState<BrandResponse[]>([]);
+  const [units, setUnits] = useState<UnitResponse[]>([]);
 
   // Stock & valuation
   const [costingMethod, setCostingMethod] = useState<CostingMethod>("fifo");
@@ -531,7 +616,7 @@ export default function InventorySettingPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [settingsRes, whRes, branchRes, catRes, brandRes] = await Promise.all([
+      const [settingsRes, whRes, branchRes, catRes, brandRes, unitRes] = await Promise.all([
         inventorySettingApi.list({ limit: 100 }).catch(() => ({ data: [] })),
         warehouseApi
           .list({ limit: 100, is_active: true })
@@ -541,6 +626,7 @@ export default function InventorySettingPage() {
           .catch(() => ({ data: [] })),
         categoryApi.list({ limit: 200 }).catch(() => ({ data: [] })),
         brandApi.list({ limit: 200 }).catch(() => ({ data: [] })),
+        unitApi.list({ limit: 200 }).catch(() => ({ data: [] })),
       ]);
       const list = settingsRes.data ?? [];
       setAllSettings(list);
@@ -548,6 +634,7 @@ export default function InventorySettingPage() {
       setBranches(branchRes.data ?? []);
       setCategories(catRes.data ?? []);
       setBrands(brandRes.data ?? []);
+      setUnits(unitRes.data ?? []);
       const initial = list.find((s) => !s.branch_id) ?? null;
       applySettingToForm(initial);
     } finally {
@@ -722,6 +809,89 @@ export default function InventorySettingPage() {
     }
   }
 
+  async function handleAddUnit(
+    name: string,
+    description: string | null,
+    symbol?: string,
+  ) {
+    try {
+      const res = await unitApi.create({
+        name,
+        symbol: symbol ?? "",
+        description,
+        is_active: true,
+      });
+      setUnits((prev) =>
+        [...prev, res.data].sort((a, b) => a.name.localeCompare(b.name)),
+      );
+      toast.success("Unit created", `${res.data.name} (${res.data.symbol})`);
+    } catch (err) {
+      toast.error(
+        "Create failed",
+        err instanceof ApiError ? err.message : "Unable to create unit.",
+      );
+      throw err;
+    }
+  }
+
+  async function handleUpdateUnit(
+    unit: InlineCatalogItem,
+    name: string,
+    description: string | null,
+    symbol?: string,
+  ) {
+    try {
+      const res = await unitApi.update(unit.id, {
+        name,
+        symbol,
+        description,
+      });
+      setUnits((prev) =>
+        prev.map((u) => (u.id === unit.id ? res.data : u)),
+      );
+      toast.success("Unit updated", `${res.data.name} (${res.data.symbol})`);
+    } catch (err) {
+      toast.error(
+        "Update failed",
+        err instanceof ApiError ? err.message : "Unable to update unit.",
+      );
+      throw err;
+    }
+  }
+
+  async function handleToggleUnitStatus(unit: InlineCatalogItem) {
+    try {
+      const res = await unitApi.update(unit.id, {
+        is_active: !unit.is_active,
+      });
+      setUnits((prev) =>
+        prev.map((u) => (u.id === unit.id ? res.data : u)),
+      );
+      toast.success(
+        res.data.is_active ? "Unit activated" : "Unit deactivated",
+        res.data.name,
+      );
+    } catch (err) {
+      toast.error(
+        "Update failed",
+        err instanceof ApiError ? err.message : "Unable to update status.",
+      );
+    }
+  }
+
+  async function handleDeleteUnit(unit: InlineCatalogItem) {
+    try {
+      await unitApi.remove(unit.id);
+      setUnits((prev) => prev.filter((u) => u.id !== unit.id));
+      toast.success("Unit deleted", unit.name);
+    } catch (err) {
+      toast.error(
+        "Delete failed",
+        err instanceof ApiError ? err.message : "Unable to delete unit.",
+      );
+    }
+  }
+
   async function handleSave() {
     const thresholdNum = Number(lowStockThreshold);
     if (Number.isNaN(thresholdNum) || thresholdNum < 0) {
@@ -873,6 +1043,7 @@ export default function InventorySettingPage() {
           {[
             { id: "categories" as const, label: "Categories", count: categories.length },
             { id: "brands" as const, label: "Brands", count: brands.length },
+            { id: "units" as const, label: "Units", count: units.length },
             { id: "stock" as const, label: "Stock & Valuation" },
             { id: "sku_barcode" as const, label: "SKU & Barcode" },
             { id: "tracking" as const, label: "Tracking & Approvals" },
@@ -1095,7 +1266,7 @@ export default function InventorySettingPage() {
             onToggleStatus={handleToggleCategoryStatus}
             onDelete={handleDeleteCategory}
           />
-        ) : (
+        ) : activeTab === "brands" ? (
           <InlineCatalogSection
             singularLabel="Brand"
             subtitle="Manage product brands inline. Click a status pill to toggle active/inactive."
@@ -1106,6 +1277,19 @@ export default function InventorySettingPage() {
             onUpdate={handleUpdateBrand}
             onToggleStatus={handleToggleBrandStatus}
             onDelete={handleDeleteBrand}
+          />
+        ) : (
+          <InlineCatalogSection
+            singularLabel="Unit"
+            subtitle="Manage units of measure inline (e.g. Kilogram / kg, Piece / pcs). Click a status pill to toggle active/inactive."
+            namePlaceholder="New unit name..."
+            emptyText="No units yet. Add one above."
+            showSymbol
+            items={units}
+            onCreate={handleAddUnit}
+            onUpdate={handleUpdateUnit}
+            onToggleStatus={handleToggleUnitStatus}
+            onDelete={handleDeleteUnit}
           />
         )}
       </div>
