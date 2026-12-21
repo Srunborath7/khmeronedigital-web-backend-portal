@@ -156,11 +156,11 @@ export interface ProductResponse {
   description: string | null;
   product_type: ProductType;
   image_url: string | null;
+  made_in_country?: string | null;
   category_id: string | null;
   category: CategorySummary | null;
   unit_id: string | null;
   unit: UnitSummary | null;
-  branch_id: string | null;
   cost_price: string | number;
   sale_price: string | number;
   low_stock_threshold: number | null;
@@ -181,9 +181,9 @@ export interface ProductCreateRequest {
   description?: string | null;
   product_type?: ProductType;
   image_url?: string | null;
+  made_in_country?: string | null;
   category_id?: string | null;
   unit_id?: string | null;
-  branch_id?: string | null;
   cost_price?: number | string;
   sale_price?: number | string;
   low_stock_threshold?: number | null;
@@ -200,9 +200,9 @@ export interface ProductUpdateRequest {
   description?: string | null;
   product_type?: ProductType | null;
   image_url?: string | null;
+  made_in_country?: string | null;
   category_id?: string | null;
   unit_id?: string | null;
-  branch_id?: string | null;
   cost_price?: number | string | null;
   sale_price?: number | string | null;
   low_stock_threshold?: number | null;
@@ -217,8 +217,118 @@ export interface ProductListParams {
   limit?: number;
   category_id?: string;
   unit_id?: string;
-  branch_id?: string;
   product_type?: ProductType;
+  is_active?: boolean;
+  search?: string;
+}
+
+export interface ProductSummary {
+  id: string;
+  name: string;
+  sku: string;
+}
+
+export interface ProductVariantResponse {
+  id: string;
+  product_id: string;
+  product: ProductSummary | null;
+  name: string;
+  attributes: Record<string, string>;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProductVariantCreateRequest {
+  product_id: string;
+  name: string;
+  attributes?: Record<string, string>;
+  is_active?: boolean;
+}
+
+export interface ProductVariantUpdateRequest {
+  name?: string | null;
+  attributes?: Record<string, string> | null;
+  is_active?: boolean | null;
+}
+
+export interface ProductVariantListParams {
+  skip?: number;
+  limit?: number;
+  product_id?: string;
+  is_active?: boolean;
+  search?: string;
+}
+
+export interface StockProductSummary {
+  id: string;
+  name: string;
+  sku: string;
+}
+
+export interface StockVariantSummary {
+  id: string;
+  name: string;
+}
+
+export interface StockResponse {
+  id: string;
+  product_id: string;
+  product: StockProductSummary | null;
+  variant_id: string | null;
+  variant: StockVariantSummary | null;
+  warehouse_id: string;
+  branch_id: string | null;
+  quantity_on_hand: string | number;
+  quantity_reserved: string | number;
+  quantity_available: string | number;
+  batch_number: string | null;
+  serial_number: string | null;
+  manufacture_date: string | null;
+  expiry_date: string | null;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StockCreateRequest {
+  product_id: string;
+  variant_id?: string | null;
+  warehouse_id: string;
+  branch_id?: string | null;
+  quantity_on_hand?: number | string;
+  quantity_reserved?: number | string;
+  batch_number?: string | null;
+  serial_number?: string | null;
+  manufacture_date?: string | null;
+  expiry_date?: string | null;
+  is_active?: boolean;
+}
+
+export interface StockUpdateRequest {
+  variant_id?: string | null;
+  warehouse_id?: string | null;
+  branch_id?: string | null;
+  quantity_on_hand?: number | string | null;
+  quantity_reserved?: number | string | null;
+  batch_number?: string | null;
+  serial_number?: string | null;
+  manufacture_date?: string | null;
+  expiry_date?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface StockListParams {
+  skip?: number;
+  limit?: number;
+  product_id?: string;
+  variant_id?: string;
+  warehouse_id?: string;
+  branch_id?: string;
   is_active?: boolean;
   search?: string;
 }

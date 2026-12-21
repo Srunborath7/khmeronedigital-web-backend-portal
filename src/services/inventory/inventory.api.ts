@@ -16,6 +16,14 @@ import type {
   ProductListParams,
   ProductResponse,
   ProductUpdateRequest,
+  ProductVariantCreateRequest,
+  ProductVariantListParams,
+  ProductVariantResponse,
+  ProductVariantUpdateRequest,
+  StockCreateRequest,
+  StockListParams,
+  StockResponse,
+  StockUpdateRequest,
   UnitCreateRequest,
   UnitListParams,
   UnitResponse,
@@ -45,6 +53,14 @@ const UNIT_PREFIX = INVENTORY_BASE_URL
 const PRODUCT_PREFIX = INVENTORY_BASE_URL
   ? `${INVENTORY_BASE_URL}/api/v1/products`
   : '/api/v1/products';
+
+const PRODUCT_VARIANT_PREFIX = INVENTORY_BASE_URL
+  ? `${INVENTORY_BASE_URL}/api/v1/product-variants`
+  : '/api/v1/product-variants';
+
+const STOCK_PREFIX = INVENTORY_BASE_URL
+  ? `${INVENTORY_BASE_URL}/api/v1/stocks`
+  : '/api/v1/stocks';
 
 function buildQuery(
   params?: Record<string, string | number | boolean | undefined>
@@ -232,5 +248,74 @@ export const productApi = {
       `${PRODUCT_PREFIX}/upload-image`,
       formData
     );
+  },
+};
+
+export const productVariantApi = {
+  list(
+    params?: ProductVariantListParams
+  ): Promise<ApiResponse<ProductVariantResponse[]>> {
+    return http.get<ApiResponse<ProductVariantResponse[]>>(
+      `${PRODUCT_VARIANT_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getById(variantId: string): Promise<ApiResponse<ProductVariantResponse>> {
+    return http.get<ApiResponse<ProductVariantResponse>>(
+      `${PRODUCT_VARIANT_PREFIX}/${variantId}`
+    );
+  },
+
+  create(
+    payload: ProductVariantCreateRequest
+  ): Promise<ApiResponse<ProductVariantResponse>> {
+    return http.post<ApiResponse<ProductVariantResponse>>(
+      PRODUCT_VARIANT_PREFIX,
+      payload
+    );
+  },
+
+  update(
+    variantId: string,
+    payload: ProductVariantUpdateRequest
+  ): Promise<ApiResponse<ProductVariantResponse>> {
+    return http.patch<ApiResponse<ProductVariantResponse>>(
+      `${PRODUCT_VARIANT_PREFIX}/${variantId}`,
+      payload
+    );
+  },
+
+  remove(variantId: string): Promise<void> {
+    return http.delete<void>(`${PRODUCT_VARIANT_PREFIX}/${variantId}`);
+  },
+};
+
+export const stockApi = {
+  list(params?: StockListParams): Promise<ApiResponse<StockResponse[]>> {
+    return http.get<ApiResponse<StockResponse[]>>(
+      `${STOCK_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getById(stockId: string): Promise<ApiResponse<StockResponse>> {
+    return http.get<ApiResponse<StockResponse>>(`${STOCK_PREFIX}/${stockId}`);
+  },
+
+  create(payload: StockCreateRequest): Promise<ApiResponse<StockResponse>> {
+    return http.post<ApiResponse<StockResponse>>(STOCK_PREFIX, payload);
+  },
+
+  update(
+    stockId: string,
+    payload: StockUpdateRequest
+  ): Promise<ApiResponse<StockResponse>> {
+    return http.patch<ApiResponse<StockResponse>>(
+      `${STOCK_PREFIX}/${stockId}`,
+      payload
+    );
+  },
+
+  remove(stockId: string): Promise<void> {
+    return http.delete<void>(`${STOCK_PREFIX}/${stockId}`);
   },
 };

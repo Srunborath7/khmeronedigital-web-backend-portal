@@ -18,7 +18,6 @@ import {
   type ProductResponse,
   type ProductType,
 } from '@/services/inventory';
-import { branchApi, type BranchResponse } from '@/services/organization';
 import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
 
@@ -50,7 +49,6 @@ export default function InventoryProductsPage() {
   const router = useRouter();
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
-  const [branches, setBranches] = useState<BranchResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,7 +60,7 @@ export default function InventoryProductsPage() {
   const [acting, setActing] = useState(false);
 
   const fetchData = useCallback(async () => {
-    const [prodRes, catRes, branchRes] = await Promise.all([
+    const [prodRes, catRes] = await Promise.all([
       productApi.list({
         limit: 200,
         product_type: typeFilter === 'all' ? undefined : typeFilter,
@@ -70,12 +68,10 @@ export default function InventoryProductsPage() {
         is_active: statusFilter === 'all' ? undefined : statusFilter === 'active',
       }),
       categoryApi.list({ limit: 200, is_active: true }).catch(() => ({ data: [] })),
-      branchApi.list({ limit: 100, is_active: true }).catch(() => ({ data: [] })),
     ]);
     return {
       products: prodRes.data ?? [],
       categories: catRes.data ?? [],
-      branches: branchRes.data ?? [],
     };
   }, [typeFilter, categoryFilter, statusFilter]);
 
@@ -88,7 +84,6 @@ export default function InventoryProductsPage() {
         if (!active) return;
         setProducts(res.products);
         setCategories(res.categories);
-        setBranches(res.branches);
       })
       .catch((err) => {
         if (!active) return;
@@ -109,18 +104,12 @@ export default function InventoryProductsPage() {
       const res = await fetchData();
       setProducts(res.products);
       setCategories(res.categories);
-      setBranches(res.branches);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to load products.');
     } finally {
       setLoading(false);
     }
   }, [fetchData]);
-
-  const branchMap = useMemo(
-    () => new Map(branches.map((b) => [b.id, b])),
-    [branches],
-  );
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -273,15 +262,6 @@ export default function InventoryProductsPage() {
       header: 'Unit',
       className: 'text-xs text-slate-600 dark:text-slate-300',
       render: (p) => (p.unit ? `${p.unit.name} (${p.unit.symbol})` : '—'),
-    },
-    {
-      key: 'branch',
-      header: 'Branch',
-      className: 'text-xs text-slate-600 dark:text-slate-300',
-      render: (p) =>
-        p.branch_id
-          ? branchMap.get(p.branch_id)?.name ?? p.branch_id.slice(0, 8)
-          : '—',
     },
     {
       key: 'pricing',
