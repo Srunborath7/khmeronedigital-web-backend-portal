@@ -5,7 +5,24 @@ export type NavIconKey =
   | "building"
   | "activity"
   | "settings"
-  | "clock";
+  | "clock"
+  | "calendar"
+  | "calendar-off"
+  | "sparkles"
+  | "timer"
+  | "file-text"
+  | "edit"
+  | "map-pin"
+  | "warehouse"
+  | "sitemap"
+  | "boxes"
+  | "package"
+  | "layers"
+  | "archive"
+  | "tags"
+  | "ruler"
+  | "sliders"
+  | "truck";
 
 export type ModuleStatus = "active" | "coming_soon";
 
@@ -76,28 +93,28 @@ export const NAV_ITEMS: NavItemConfig[] = [
         id: "attendance-public-holidays",
         label: "Public Holidays",
         href: "/attendance/public-holidays",
-        icon: "clock",
+        icon: "calendar",
         requiredPermission: "holiday_calendar.read",
       },
       {
         id: "attendance-leaves",
         label: "Leave Requests",
         href: "/attendance/leaves",
-        icon: "clock",
+        icon: "calendar-off",
         requiredPermission: "leave_request.read",
       },
       {
         id: "attendance-overtime",
         label: "Overtime Requests",
         href: "/attendance/overtime",
-        icon: "clock",
+        icon: "timer",
         requiredPermission: "overtime_request.read",
       },
       {
         id: "attendance-corrections",
         label: "Attendance Corrections",
         href: "/attendance/corrections",
-        icon: "activity",
+        icon: "edit",
         status: "coming_soon",
         badge: "Soon",
       },
@@ -105,7 +122,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
         id: "attendance-reports",
         label: "Monthly Reports",
         href: "/attendance/reports",
-        icon: "activity",
+        icon: "file-text",
         status: "coming_soon",
         badge: "Soon",
       },
@@ -120,7 +137,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
         id: "attendance-logs",
         label: "Attendance Logs",
         href: "/attendance/logs",
-        icon: "clock",
+        icon: "activity",
         requiredPermission: "attendances.read",
       },
       {
@@ -138,7 +155,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/attendance/holidays",
     description:
       "Khmer lunar holiday calendar, public holidays, and company events.",
-    icon: "activity",
+    icon: "calendar",
     section: "workspace",
     status: "active",
     requiredPermission: "holiday_calendar.read",
@@ -147,14 +164,14 @@ export const NAV_ITEMS: NavItemConfig[] = [
         id: "calendar-holidays",
         label: "Holiday Calendar",
         href: "/attendance/holidays",
-        icon: "clock",
+        icon: "calendar",
         requiredPermission: "holiday_calendar.read",
       },
       {
         id: "calendar-events-list",
         label: "Company Events",
         href: "/attendance/events",
-        icon: "activity",
+        icon: "sparkles",
         requiredPermission: "event.read",
       },
     ],
@@ -202,19 +219,19 @@ export const NAV_ITEMS: NavItemConfig[] = [
         id: "org-department",
         label: "Department",
         href: "/organization/department",
-        icon: "users",
+        icon: "sitemap",
       },
       {
         id: "org-branch",
         label: "Branch",
         href: "/organization/branch",
-        icon: "building",
+        icon: "map-pin",
       },
       {
         id: "org-warehouse",
         label: "Warehouse",
         href: "/organization/warehouse",
-        icon: "building",
+        icon: "warehouse",
         requiredPermission: "warehouse.read",
       },
     ],
@@ -224,7 +241,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     label: "Inventory",
     href: "/inventory",
     description: "Manage products, categories, units, and inventory settings.",
-    icon: "settings",
+    icon: "boxes",
     section: "workspace",
     status: "active",
     children: [
@@ -232,21 +249,21 @@ export const NAV_ITEMS: NavItemConfig[] = [
         id: "inventory-products",
         label: "Products",
         href: "/inventory/products",
-        icon: "building",
+        icon: "package",
         requiredPermission: "product.read",
       },
       {
         id: "inventory-variants",
         label: "Product Variants",
         href: "/inventory/variants",
-        icon: "activity",
+        icon: "layers",
         requiredPermission: "product.read",
       },
       {
         id: "inventory-stocks",
         label: "Stocks",
         href: "/inventory/stocks",
-        icon: "activity",
+        icon: "archive",
         requiredPermission: "stock.read",
       },
       {
@@ -255,6 +272,32 @@ export const NAV_ITEMS: NavItemConfig[] = [
         href: "/inventory/setting",
         icon: "settings",
         requiredPermission: "inventory_setting.read",
+      },
+    ],
+  },
+  {
+    id: "suppliers",
+    label: "Suppliers",
+    href: "/suppliers",
+    description: "Manage vendors, supplier contacts, and supplier types.",
+    icon: "truck",
+    section: "workspace",
+    status: "active",
+    requiredPermission: "supplier.read",
+    children: [
+      {
+        id: "suppliers-list",
+        label: "Suppliers",
+        href: "/suppliers",
+        icon: "truck",
+        requiredPermission: "supplier.read",
+      },
+      {
+        id: "suppliers-settings",
+        label: "Settings",
+        href: "/suppliers/settings",
+        icon: "settings",
+        requiredPermission: "supplier.read",
       },
     ],
   },
@@ -285,7 +328,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
         id: "setting-system",
         label: "System Settings",
         href: "/setting/system",
-        icon: "settings",
+        icon: "sliders",
       },
     ],
   },
@@ -334,6 +377,9 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/inventory/variants": "Product Variants",
   "/inventory/stocks": "Stocks",
   "/inventory/stocks/new": "New Stock",
+  "/suppliers": "Suppliers",
+  "/suppliers/new": "New Supplier",
+  "/suppliers/settings": "Supplier Settings",
   "/inventory/setting": "Inventory Settings",
   "/setting": "Settings",
   "/settings": "Settings",

@@ -17,6 +17,14 @@ import type {
   DepartmentListParams,
   DepartmentResponse,
   DepartmentUpdateRequest,
+  SupplierCreateRequest,
+  SupplierListParams,
+  SupplierResponse,
+  SupplierTypeCreateRequest,
+  SupplierTypeListParams,
+  SupplierTypeResponse,
+  SupplierTypeUpdateRequest,
+  SupplierUpdateRequest,
 } from './type';
 
 const CORE_BASE_URL = (
@@ -30,6 +38,14 @@ const COMPANY_PREFIX = CORE_BASE_URL
 const WAREHOUSE_PREFIX = CORE_BASE_URL
   ? `${CORE_BASE_URL}/api/v1/warehouses`
   : '/api/v1/warehouses';
+
+const SUPPLIER_TYPE_PREFIX = CORE_BASE_URL
+  ? `${CORE_BASE_URL}/api/v1/supplier-types`
+  : '/api/v1/supplier-types';
+
+const SUPPLIER_PREFIX = CORE_BASE_URL
+  ? `${CORE_BASE_URL}/api/v1/suppliers`
+  : '/api/v1/suppliers';
 
 const BRANCH_PREFIX = CORE_BASE_URL
   ? `${CORE_BASE_URL}/api/v1/branches`
@@ -208,9 +224,98 @@ export const departmentApi = {
   },
 };
 
+function buildQuery(
+  params?: Record<string, string | number | boolean | undefined>
+): string {
+  if (!params) return '';
+  const searchParams = new URLSearchParams();
+  for (const [key, val] of Object.entries(params)) {
+    if (val !== undefined && val !== '') {
+      searchParams.set(key, String(val));
+    }
+  }
+  const q = searchParams.toString();
+  return q ? `?${q}` : '';
+}
+
+export const supplierTypeApi = {
+  list(
+    params?: SupplierTypeListParams
+  ): Promise<ApiResponse<SupplierTypeResponse[]>> {
+    return http.get<ApiResponse<SupplierTypeResponse[]>>(
+      `${SUPPLIER_TYPE_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getById(typeId: string): Promise<ApiResponse<SupplierTypeResponse>> {
+    return http.get<ApiResponse<SupplierTypeResponse>>(
+      `${SUPPLIER_TYPE_PREFIX}/${typeId}`
+    );
+  },
+
+  create(
+    payload: SupplierTypeCreateRequest
+  ): Promise<ApiResponse<SupplierTypeResponse>> {
+    return http.post<ApiResponse<SupplierTypeResponse>>(
+      SUPPLIER_TYPE_PREFIX,
+      payload
+    );
+  },
+
+  update(
+    typeId: string,
+    payload: SupplierTypeUpdateRequest
+  ): Promise<ApiResponse<SupplierTypeResponse>> {
+    return http.patch<ApiResponse<SupplierTypeResponse>>(
+      `${SUPPLIER_TYPE_PREFIX}/${typeId}`,
+      payload
+    );
+  },
+
+  remove(typeId: string): Promise<void> {
+    return http.delete<void>(`${SUPPLIER_TYPE_PREFIX}/${typeId}`);
+  },
+};
+
+export const supplierApi = {
+  list(params?: SupplierListParams): Promise<ApiResponse<SupplierResponse[]>> {
+    return http.get<ApiResponse<SupplierResponse[]>>(
+      `${SUPPLIER_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getById(supplierId: string): Promise<ApiResponse<SupplierResponse>> {
+    return http.get<ApiResponse<SupplierResponse>>(
+      `${SUPPLIER_PREFIX}/${supplierId}`
+    );
+  },
+
+  create(
+    payload: SupplierCreateRequest
+  ): Promise<ApiResponse<SupplierResponse>> {
+    return http.post<ApiResponse<SupplierResponse>>(SUPPLIER_PREFIX, payload);
+  },
+
+  update(
+    supplierId: string,
+    payload: SupplierUpdateRequest
+  ): Promise<ApiResponse<SupplierResponse>> {
+    return http.patch<ApiResponse<SupplierResponse>>(
+      `${SUPPLIER_PREFIX}/${supplierId}`,
+      payload
+    );
+  },
+
+  remove(supplierId: string): Promise<void> {
+    return http.delete<void>(`${SUPPLIER_PREFIX}/${supplierId}`);
+  },
+};
+
 export const organizationApi = {
   company: companyApi,
   branch: branchApi,
   department: departmentApi,
   warehouse: warehouseApi,
+  supplierType: supplierTypeApi,
+  supplier: supplierApi,
 };

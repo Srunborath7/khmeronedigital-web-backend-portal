@@ -205,5 +205,92 @@ export interface DepartmentListParams {
   is_active?: boolean;
 }
 
+export interface SupplierTypeSummary {
+  id: string;
+  name: string;
+}
+
+export interface SupplierTypeResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupplierTypeCreateRequest {
+  name: string;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface SupplierTypeUpdateRequest {
+  name?: string | null;
+  description?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface SupplierTypeListParams {
+  skip?: number;
+  limit?: number;
+  is_active?: boolean;
+}
+
+export interface SupplierResponse {
+  id: string;
+  code: string | null;
+  name: string;
+  supplier_type_id: string | null;
+  supplier_type: SupplierTypeSummary | null;
+  contact_name: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  tax_id: string | null;
+  notes: string | null;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupplierCreateRequest {
+  code?: string | null;
+  name: string;
+  supplier_type_id?: string | null;
+  contact_name?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  tax_id?: string | null;
+  notes?: string | null;
+  is_active?: boolean;
+}
+
+export interface SupplierUpdateRequest {
+  code?: string | null;
+  name?: string | null;
+  supplier_type_id?: string | null;
+  contact_name?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  tax_id?: string | null;
+  notes?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface SupplierListParams {
+  skip?: number;
+  limit?: number;
+  supplier_type_id?: string;
+  is_active?: boolean;
+  search?: string;
+}
+
 
 
