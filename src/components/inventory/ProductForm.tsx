@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Select } from "@/components/ui/Select";
+import { ProductDetailSection } from "@/components/inventory/ProductDetailSection";
 import { ProductTagSection } from "@/components/inventory/ProductTagSection";
 import { ProductVariantsSection } from "@/components/inventory/ProductVariantsSection";
 import {
@@ -118,7 +119,6 @@ export function ProductForm({ productId }: ProductFormProps) {
   const [salePrice, setSalePrice] = useState("0.00");
   const [lowStockThreshold, setLowStockThreshold] = useState("");
   const [imageUrl, setImageUrl] = useState("");
-  const [madeInCountry, setMadeInCountry] = useState("");
   const [description, setDescription] = useState("");
   const [trackBatch, setTrackBatch] = useState(false);
   const [trackExpiry, setTrackExpiry] = useState(false);
@@ -160,7 +160,6 @@ export function ProductForm({ productId }: ProductFormProps) {
               : "",
           );
           setImageUrl(p.image_url ?? "");
-          setMadeInCountry(p.made_in_country ?? "");
           setDescription(p.description ?? "");
           setTrackBatch(p.track_batch);
           setTrackExpiry(p.track_expiry);
@@ -257,7 +256,6 @@ export function ProductForm({ productId }: ProductFormProps) {
       low_stock_threshold:
         lowStockThreshold.trim() !== "" ? Number(lowStockThreshold) : null,
       image_url: imageUrl.trim() || null,
-      made_in_country: madeInCountry.trim() || null,
       description: description.trim() || null,
       track_batch: trackBatch,
       track_expiry: trackExpiry,
@@ -586,19 +584,6 @@ export function ProductForm({ productId }: ProductFormProps) {
 
               <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Made in Country (optional)
-                </label>
-                <input
-                  type="text"
-                  value={madeInCountry}
-                  onChange={(e) => setMadeInCountry(e.target.value)}
-                  placeholder="e.g. Cambodia, Japan, USA"
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Description
                 </label>
                 <textarea
@@ -730,6 +715,7 @@ export function ProductForm({ productId }: ProductFormProps) {
             </div>
           </div>
 
+          {productId && <ProductDetailSection productId={productId} />}
           {productId && <ProductVariantsSection productId={productId} />}
           {/* Product Tag (QR + Code 39 Barcode) */}
           {(barcode.trim() || sku.trim() || productId) && (

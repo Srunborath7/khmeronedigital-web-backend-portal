@@ -13,6 +13,10 @@ import type {
   InventorySettingResponse,
   InventorySettingUpdateRequest,
   ProductCreateRequest,
+  ProductDetailCreateRequest,
+  ProductDetailListParams,
+  ProductDetailResponse,
+  ProductDetailUpdateRequest,
   ProductListParams,
   ProductResponse,
   ProductUpdateRequest,
@@ -53,6 +57,10 @@ const UNIT_PREFIX = INVENTORY_BASE_URL
 const PRODUCT_PREFIX = INVENTORY_BASE_URL
   ? `${INVENTORY_BASE_URL}/api/v1/products`
   : '/api/v1/products';
+
+const PRODUCT_DETAIL_PREFIX = INVENTORY_BASE_URL
+  ? `${INVENTORY_BASE_URL}/api/v1/product-details`
+  : '/api/v1/product-details';
 
 const PRODUCT_VARIANT_PREFIX = INVENTORY_BASE_URL
   ? `${INVENTORY_BASE_URL}/api/v1/product-variants`
@@ -317,5 +325,60 @@ export const stockApi = {
 
   remove(stockId: string): Promise<void> {
     return http.delete<void>(`${STOCK_PREFIX}/${stockId}`);
+  },
+};
+
+export const productDetailApi = {
+  list(
+    params?: ProductDetailListParams
+  ): Promise<ApiResponse<ProductDetailResponse[]>> {
+    return http.get<ApiResponse<ProductDetailResponse[]>>(
+      `${PRODUCT_DETAIL_PREFIX}${buildQuery(params as Record<string, string | number | boolean | undefined>)}`
+    );
+  },
+
+  getById(detailId: string): Promise<ApiResponse<ProductDetailResponse>> {
+    return http.get<ApiResponse<ProductDetailResponse>>(
+      `${PRODUCT_DETAIL_PREFIX}/${detailId}`
+    );
+  },
+
+  getByProduct(productId: string): Promise<ApiResponse<ProductDetailResponse>> {
+    return http.get<ApiResponse<ProductDetailResponse>>(
+      `${PRODUCT_DETAIL_PREFIX}/by-product/${productId}`
+    );
+  },
+
+  create(
+    payload: ProductDetailCreateRequest
+  ): Promise<ApiResponse<ProductDetailResponse>> {
+    return http.post<ApiResponse<ProductDetailResponse>>(
+      PRODUCT_DETAIL_PREFIX,
+      payload
+    );
+  },
+
+  upsertByProduct(
+    productId: string,
+    payload: ProductDetailUpdateRequest
+  ): Promise<ApiResponse<ProductDetailResponse>> {
+    return http.put<ApiResponse<ProductDetailResponse>>(
+      `${PRODUCT_DETAIL_PREFIX}/by-product/${productId}`,
+      payload
+    );
+  },
+
+  update(
+    detailId: string,
+    payload: ProductDetailUpdateRequest
+  ): Promise<ApiResponse<ProductDetailResponse>> {
+    return http.patch<ApiResponse<ProductDetailResponse>>(
+      `${PRODUCT_DETAIL_PREFIX}/${detailId}`,
+      payload
+    );
+  },
+
+  remove(detailId: string): Promise<void> {
+    return http.delete<void>(`${PRODUCT_DETAIL_PREFIX}/${detailId}`);
   },
 };
