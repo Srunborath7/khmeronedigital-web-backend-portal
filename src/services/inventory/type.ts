@@ -156,7 +156,6 @@ export interface ProductResponse {
   description: string | null;
   product_type: ProductType;
   image_url: string | null;
-  made_in_country?: string | null;
   category_id: string | null;
   category: CategorySummary | null;
   unit_id: string | null;
@@ -181,7 +180,6 @@ export interface ProductCreateRequest {
   description?: string | null;
   product_type?: ProductType;
   image_url?: string | null;
-  made_in_country?: string | null;
   category_id?: string | null;
   unit_id?: string | null;
   cost_price?: number | string;
@@ -200,7 +198,6 @@ export interface ProductUpdateRequest {
   description?: string | null;
   product_type?: ProductType | null;
   image_url?: string | null;
-  made_in_country?: string | null;
   category_id?: string | null;
   unit_id?: string | null;
   cost_price?: number | string | null;
@@ -329,6 +326,75 @@ export interface StockListParams {
   variant_id?: string;
   warehouse_id?: string;
   branch_id?: string;
+  is_active?: boolean;
+  search?: string;
+}
+
+export interface BrandSummary {
+  id: string;
+  name: string;
+}
+
+export interface ProductDetailResponse {
+  id: string;
+  product_id: string;
+  product?: ProductSummary | null;
+  brand_id: string | null;
+  brand?: BrandSummary | null;
+  model_number: string | null;
+  manufacturer: string | null;
+  origin_country: string | null;
+  weight_kg: string | number | null;
+  length_cm: string | number | null;
+  width_cm: string | number | null;
+  height_cm: string | number | null;
+  warranty_months: number | null;
+  specifications: Record<string, string>;
+  notes: string | null;
+  is_active: boolean;
+  create_by?: string | null;
+  company_code?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProductDetailCreateRequest {
+  product_id: string;
+  brand_id?: string | null;
+  model_number?: string | null;
+  manufacturer?: string | null;
+  origin_country?: string | null;
+  weight_kg?: number | string | null;
+  length_cm?: number | string | null;
+  width_cm?: number | string | null;
+  height_cm?: number | string | null;
+  warranty_months?: number | null;
+  specifications?: Record<string, string>;
+  notes?: string | null;
+  is_active?: boolean;
+}
+
+export interface ProductDetailUpdateRequest {
+  brand_id?: string | null;
+  model_number?: string | null;
+  manufacturer?: string | null;
+  origin_country?: string | null;
+  weight_kg?: number | string | null;
+  length_cm?: number | string | null;
+  width_cm?: number | string | null;
+  height_cm?: number | string | null;
+  warranty_months?: number | null;
+  specifications?: Record<string, string>;
+  notes?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface ProductDetailListParams {
+  skip?: number;
+  limit?: number;
+  product_id?: string;
+  brand_id?: string;
+  origin_country?: string;
   is_active?: boolean;
   search?: string;
 }

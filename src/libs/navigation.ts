@@ -246,6 +246,13 @@ export const NAV_ITEMS: NavItemConfig[] = [
     status: "active",
     children: [
       {
+        id: "inventory-overview",
+        label: "Inventory",
+        href: "/inventory",
+        icon: "boxes",
+        requiredPermission: "product.read",
+      },
+      {
         id: "inventory-products",
         label: "Products",
         href: "/inventory/products",
