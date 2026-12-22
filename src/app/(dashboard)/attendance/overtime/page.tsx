@@ -1079,8 +1079,8 @@ export default function OvertimeRequestsPage() {
         </div>
       </div>
 
-      {viewMode === "kanban" ? (
-        loading ? (
+      <div className={viewMode === "kanban" ? "block" : "lg:hidden"}>
+        {loading ? (
           <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35] dark:text-slate-400">
             Loading overtime requests...
           </div>
@@ -1202,9 +1202,11 @@ export default function OvertimeRequestsPage() {
               );
             })}
           </div>
-        )
-      ) : (
-        <div className="relative rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
+        )}
+      </div>
+
+      {viewMode === "list" && (
+        <div className="relative hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs lg:block dark:border-cyan-500/15 dark:bg-[#111C35]">
           <div className="absolute right-2.5 top-2 z-20">
             <ColumnVisibilityMenu
               columns={[

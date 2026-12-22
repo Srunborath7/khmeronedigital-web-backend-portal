@@ -852,8 +852,8 @@ export default function SuppliersListPage() {
       </div>
 
       {/* Table or Kanban View */}
-      {viewMode === 'list' ? (
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
+      {viewMode === 'list' && (
+        <div className="hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs lg:block dark:border-cyan-500/15 dark:bg-[#111C35]">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5 dark:border-white/[0.06]">
             <span className="text-xs text-slate-500 dark:text-slate-400">
               {filteredSuppliers.length} supplier(s)
@@ -940,8 +940,14 @@ export default function SuppliersListPage() {
             </table>
           </div>
         </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      )}
+      <div
+        className={
+          viewMode === 'kanban'
+            ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'
+            : 'grid gap-4 sm:grid-cols-2 lg:hidden'
+        }
+      >
           {loading ? (
             <div className="col-span-full rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35]">
               Loading suppliers...
@@ -1019,7 +1025,6 @@ export default function SuppliersListPage() {
             ))
           )}
         </div>
-      )}
     </div>
   );
 }

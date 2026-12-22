@@ -211,7 +211,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const roleLabel = currentUser?.role?.replace(/_/g, ' ') || 'Member';
 
   return (
-    <div className="flex min-h-screen bg-[#F1F5F9] font-sans text-[#080F1F] dark:bg-[#080F1F] dark:text-[#F1F5F9]">
+    <div className="flex h-screen overflow-hidden bg-[#F1F5F9] font-sans text-[#080F1F] dark:bg-[#080F1F] dark:text-[#F1F5F9]">
       <Sidebar
         brandName={brandName}
         brandInitial={brandInitial}
@@ -224,7 +224,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
         <Header
           companyCode={currentUser?.CompanyCode}
           sidebarCollapsed={sidebarCollapsed}
