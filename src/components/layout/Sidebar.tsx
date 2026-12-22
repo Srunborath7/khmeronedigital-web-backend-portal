@@ -87,6 +87,21 @@ export function Sidebar({
     return () => observer.disconnect();
   }, [updateScrollbar, expandedMenus, pathname, mobileOpen]);
 
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el || collapsed) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (el.scrollHeight <= el.clientHeight) return;
+      e.preventDefault();
+      const multiplier = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1;
+      el.scrollTop += e.deltaY * multiplier * 0.45;
+    };
+
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, [collapsed]);
+
   function toggleMenu(id: string) {
     setExpandedMenus((prev) => ({ ...prev, [id]: !prev[id] }));
   }
@@ -133,7 +148,7 @@ export function Sidebar({
           className={`min-h-0 flex-1 space-y-5 py-5 ${
             collapsed
               ? 'overflow-visible px-2'
-              : 'overflow-y-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+              : 'overflow-y-auto overscroll-contain px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
           }`}
         >
         {NAV_SECTIONS.map((section) => {

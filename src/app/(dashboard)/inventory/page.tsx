@@ -276,48 +276,6 @@ export default function InventoryPage() {
           'bg-emerald-50 text-emerald-600 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
       },
       {
-        id: 'categories-brands',
-        title: 'Categories & Brands',
-        count: `${categories.length} cat · ${brands.length} brands`,
-        description:
-          'Organize products into structured categories and brands in Inventory Settings.',
-        href: '/inventory/setting',
-        icon: 'tags' as const,
-        accent:
-          'bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
-      },
-      {
-        id: 'units',
-        title: 'Units of Measure',
-        count: `${unitCount} units`,
-        description:
-          'Configure units and symbols such as pcs, box, kg, and L for product quantities.',
-        href: '/inventory/setting',
-        icon: 'ruler' as const,
-        accent:
-          'bg-sky-50 text-sky-600 ring-sky-200/70 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30',
-      },
-      {
-        id: 'warehouses',
-        title: 'Warehouses',
-        description:
-          'Manage main, branch, transit, cold storage, and virtual warehouse locations.',
-        href: '/organization/warehouse',
-        icon: 'warehouse' as const,
-        accent:
-          'bg-violet-50 text-violet-600 ring-violet-200/70 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30',
-      },
-      {
-        id: 'suppliers',
-        title: 'Suppliers',
-        description:
-          'Manage vendors, supplier contacts, and supplier type classifications.',
-        href: '/suppliers',
-        icon: 'truck' as const,
-        accent:
-          'bg-teal-50 text-teal-600 ring-teal-200/70 dark:bg-teal-500/15 dark:text-teal-300 dark:ring-teal-500/30',
-      },
-      {
         id: 'settings',
         title: 'Inventory Settings',
         description:
@@ -1251,8 +1209,10 @@ export default function InventoryPage() {
             <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">
               No inventory items found.
             </div>
-          ) : viewMode === 'list' ? (
-            <div className="rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
+          ) : (
+            <>
+              {viewMode === 'list' && (
+                <div className="hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs lg:block dark:border-cyan-500/15 dark:bg-[#111C35]">
               <div className="overflow-x-auto rounded-2xl">
                 <table className="w-full min-w-[920px] text-left text-sm">
                   <thead>
@@ -1322,9 +1282,9 @@ export default function InventoryPage() {
                 </table>
               </div>
             </div>
-          ) : (
-            <div className="space-y-6">
-              {groupedRows.map((group) => (
+              )}
+              <div className={viewMode === 'kanban' ? 'space-y-6' : 'space-y-6 lg:hidden'}>
+                {groupedRows.map((group) => (
                 <div key={group.key} className="space-y-3">
                   {groupBy !== 'none' && (
                     <div className="flex items-center gap-2">
@@ -1341,7 +1301,8 @@ export default function InventoryPage() {
                   </div>
                 </div>
               ))}
-            </div>
+              </div>
+            </>
           )}
         </div>
       )}

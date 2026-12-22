@@ -1062,8 +1062,10 @@ export default function OrganizationBranchPage() {
         <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">
           No branches found. Click &quot;+ Add Branch&quot; to create one.
         </div>
-      ) : viewMode === 'list' ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
+      ) : (
+        <>
+          {viewMode === 'list' && (
+            <div className="hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs lg:block dark:border-cyan-500/15 dark:bg-[#111C35]">
           <div className="overflow-x-auto rounded-2xl">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead>
@@ -1131,9 +1133,9 @@ export default function OrganizationBranchPage() {
             </table>
           </div>
         </div>
-      ) : (
-        <div className="space-y-6">
-          {groupedBranches.map((group) => (
+          )}
+          <div className={viewMode === 'kanban' ? 'space-y-6' : 'space-y-6 lg:hidden'}>
+            {groupedBranches.map((group) => (
             <div key={group.key} className="space-y-3">
               {groupBy !== 'none' && (
                 <div className="flex items-center gap-2">
@@ -1150,7 +1152,8 @@ export default function OrganizationBranchPage() {
               </div>
             </div>
           ))}
-        </div>
+          </div>
+        </>
       )}
 
       {/* Create / Edit Branch Modal */}
