@@ -7,8 +7,9 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent,
 } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ColumnVisibilityMenu } from '@/components/ui/DataTable';
 import {
   OdooSearchBar,
@@ -16,7 +17,6 @@ import {
   type SearchFieldSuggestion,
   type SearchFilterSection,
 } from '@/components/ui/OdooSearchBar';
-import { Select } from '@/components/ui/Select';
 import { employeeApi, type EmployeeResponse } from '@/services/employee';
 import {
   branchApi,
@@ -24,7 +24,6 @@ import {
   warehouseApi,
   type BranchResponse,
   type CompanyResponse,
-  type WarehouseCreateRequest,
   type WarehouseResponse,
   type WarehouseType,
 } from '@/services/organization';
@@ -47,9 +46,6 @@ const TYPE_BADGE: Record<WarehouseType, string> = {
   virtual: 'bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30',
 };
 
-const INPUT_CLASS =
-  'w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:border-[#22D3EE]/50';
-
 const SORT_LABELS = {
   default: 'Default',
   name_asc: 'Name (A–Z)',
@@ -57,6 +53,7 @@ const SORT_LABELS = {
 } as const;
 
 export default function OrganizationWarehousePage() {
+  const router = useRouter();
   const [warehouses, setWarehouses] = useState<WarehouseResponse[]>([]);
   const [branches, setBranches] = useState<BranchResponse[]>([]);
   const [companies, setCompanies] = useState<CompanyResponse[]>([]);
@@ -94,27 +91,6 @@ export default function OrganizationWarehousePage() {
     'status',
   ]);
   const showCol = (key: string) => visibleCols.includes(key);
-
-  // Modal state
-  const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState<WarehouseResponse | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const [name, setName] = useState('');
-  const [warehouseType, setWarehouseType] = useState<WarehouseType>('main');
-  const [branchId, setBranchId] = useState('');
-  const [companyId, setCompanyId] = useState('');
-  const [managerId, setManagerId] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [address, setAddress] = useState('');
-  const [description, setDescription] = useState('');
-  const [isActive, setIsActive] = useState(true);
-  const [fieldErrors, setFieldErrors] = useState<{
-    name?: string;
-    phone?: string;
-    email?: string;
-  }>({});
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -536,87 +512,8 @@ export default function OrganizationWarehousePage() {
     );
   }
 
-  function openCreate() {
-    setEditing(null);
-    setName('');
-    setWarehouseType('main');
-    setBranchId('');
-    setCompanyId(companies[0]?.id ?? '');
-    setManagerId('');
-    setPhone('');
-    setEmail('');
-    setAddress('');
-    setDescription('');
-    setIsActive(true);
-    setFieldErrors({});
-    setShowForm(true);
-  }
-
   function openEdit(wh: WarehouseResponse) {
-    setEditing(wh);
-    setName(wh.name);
-    setWarehouseType(wh.warehouse_type);
-    setBranchId(wh.branch_id ?? '');
-    setCompanyId(wh.company_id ?? '');
-    setManagerId(wh.manager_id ?? '');
-    setPhone(wh.phone ?? '');
-    setEmail(wh.email ?? '');
-    setAddress(wh.address ?? '');
-    setDescription(wh.description ?? '');
-    setIsActive(wh.is_active);
-    setFieldErrors({});
-    setShowForm(true);
-  }
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    const errs: typeof fieldErrors = {};
-    if (name.trim().length < 2) {
-      errs.name = 'Minimum 2 characters';
-    }
-    if (phone.trim() && !/^\+?[1-9]\d{6,14}$/.test(phone.trim())) {
-      errs.phone = 'Invalid phone format';
-    }
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      errs.email = 'Invalid email address';
-    }
-    if (Object.keys(errs).length > 0) {
-      setFieldErrors(errs);
-      return;
-    }
-
-    setSaving(true);
-    const payload: WarehouseCreateRequest = {
-      name: name.trim(),
-      warehouse_type: warehouseType,
-      branch_id: branchId || null,
-      company_id: companyId || null,
-      manager_id: managerId || null,
-      phone: phone.trim() || null,
-      email: email.trim() || null,
-      address: address.trim() || null,
-      description: description.trim() || null,
-      is_active: isActive,
-    };
-
-    try {
-      if (editing) {
-        await warehouseApi.update(editing.id, payload);
-        toast.success('Warehouse updated', payload.name);
-      } else {
-        await warehouseApi.create(payload);
-        toast.success('Warehouse created', payload.name);
-      }
-      setShowForm(false);
-      await reload();
-    } catch (err) {
-      toast.error(
-        'Save failed',
-        err instanceof ApiError ? err.message : 'Unable to save warehouse.'
-      );
-    } finally {
-      setSaving(false);
-    }
+    router.push(`/organization/warehouse/${wh.id}`);
   }
 
   async function handleBulkStatus(nextActive: boolean) {
@@ -930,13 +827,12 @@ export default function OrganizationWarehousePage() {
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-xs lg:flex-row lg:items-center lg:justify-between dark:border-cyan-500/15 dark:bg-[#111C35]">
         {/* Left: Add + Actions */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={openCreate}
+          <Link
+            href="/organization/warehouse/new"
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90"
           >
             + Add Warehouse
-          </button>
+          </Link>
 
           {selectedIds.length > 0 && (
             <div ref={actionsRef} className="relative">
@@ -1216,8 +1112,13 @@ export default function OrganizationWarehousePage() {
 
       {/* Main Content */}
       {loading ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">
-          Loading warehouses...
+        <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-12 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]"
+            />
+          ))}
         </div>
       ) : filteredWarehouses.length === 0 ? (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">
@@ -1318,235 +1219,6 @@ export default function OrganizationWarehousePage() {
           ))}
           </div>
         </>
-      )}
-
-      {/* Create / Edit Warehouse Modal */}
-      {showForm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#080F1F]/60 p-4 backdrop-blur-xs"
-          onClick={() => setShowForm(false)}
-        >
-          <form
-            noValidate
-            onSubmit={handleSubmit}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl dark:border-cyan-500/20 dark:bg-[#111C35]"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-white/[0.08]">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                  {editing ? `Edit Warehouse (${editing.code})` : 'Add Warehouse'}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Warehouse code is generated automatically when created.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:opacity-60"
-                >
-                  {saving ? 'Saving...' : editing ? 'Save Changes' : 'Create Warehouse'}
-                </button>
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label
-                  className={`block text-xs font-medium ${
-                    fieldErrors.name
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  Warehouse Name *
-                  {fieldErrors.name && (
-                    <span className="ml-1.5 font-normal">({fieldErrors.name})</span>
-                  )}
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    if (fieldErrors.name) {
-                      setFieldErrors((p) => ({ ...p, name: undefined }));
-                    }
-                  }}
-                  placeholder="e.g. Phnom Penh Main Warehouse"
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Warehouse Type *
-                </label>
-                <Select
-                  ariaLabel="Warehouse Type"
-                  value={warehouseType}
-                  onChange={(val) => setWarehouseType(val as WarehouseType)}
-                  options={TYPE_OPTIONS}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Branch
-                </label>
-                <Select
-                  ariaLabel="Branch"
-                  value={branchId}
-                  onChange={setBranchId}
-                  placeholder="Select branch (optional)"
-                  options={[
-                    { value: '', label: 'None' },
-                    ...branches.map((b) => ({
-                      value: b.id,
-                      label: `${b.code} — ${b.name}`,
-                    })),
-                  ]}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Company
-                </label>
-                <Select
-                  ariaLabel="Company"
-                  value={companyId}
-                  onChange={setCompanyId}
-                  placeholder="Select company (optional)"
-                  options={[
-                    { value: '', label: 'None' },
-                    ...companies.map((c) => ({ value: c.id, label: c.name })),
-                  ]}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Warehouse Manager
-                </label>
-                <Select
-                  ariaLabel="Warehouse Manager"
-                  value={managerId}
-                  onChange={setManagerId}
-                  placeholder="Select manager (optional)"
-                  options={[
-                    { value: '', label: 'Unassigned' },
-                    ...employees.map((emp) => ({
-                      value: emp.id,
-                      label: `${emp.first_name} ${emp.last_name}${emp.employee_code ? ` (${emp.employee_code})` : ''}`,
-                    })),
-                  ]}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  className={`block text-xs font-medium ${
-                    fieldErrors.phone
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  Phone
-                  {fieldErrors.phone && (
-                    <span className="ml-1.5 font-normal">({fieldErrors.phone})</span>
-                  )}
-                </label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => {
-                    setPhone(e.target.value);
-                    if (fieldErrors.phone) {
-                      setFieldErrors((p) => ({ ...p, phone: undefined }));
-                    }
-                  }}
-                  placeholder="+85512345678"
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  className={`block text-xs font-medium ${
-                    fieldErrors.email
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  Email
-                  {fieldErrors.email && (
-                    <span className="ml-1.5 font-normal">({fieldErrors.email})</span>
-                  )}
-                </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (fieldErrors.email) {
-                      setFieldErrors((p) => ({ ...p, email: undefined }));
-                    }
-                  }}
-                  placeholder="warehouse@company.com"
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div className="space-y-1.5 sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Address
-                </label>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Street, Sangkat, Khan, City..."
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div className="space-y-1.5 sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Description
-                </label>
-                <input
-                  type="text"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Optional notes about this warehouse..."
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
-                  />
-                  Active warehouse
-                </label>
-              </div>
-            </div>
-          </form>
-        </div>
       )}
     </div>
   );

@@ -21,7 +21,7 @@ export function Footer({ brandName, brandInitial, companyCode }: FooterProps) {
 
   return (
     <footer className="border-t border-slate-200/80 bg-white/80 px-4 py-4 text-xs text-slate-500 backdrop-blur-md sm:px-6 lg:px-8 dark:border-white/[0.08] dark:bg-[#080F1F]/90 dark:text-slate-400">
-      <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Brand, Copyright & Status */}
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary text-[11px] font-semibold text-white">

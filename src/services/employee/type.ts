@@ -58,6 +58,7 @@ export interface EmployeeResponse {
   department_id: string | null;
   position_id: string | null;
   employee_type_id: string | null;
+  employee_type?: { id: string; name: string } | null;
   position: string | null;
   employment_type: EmploymentType;
   status: EmployeeStatus;
@@ -97,6 +98,151 @@ export interface EmployeeTypeResponse {
   company_code: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface ResignTypeCreateRequest {
+  name: string;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface ResignTypeUpdateRequest {
+  name?: string | null;
+  description?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface ResignTypeResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  create_by: string | null;
+  company_code: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ResignTypeListParams {
+  skip?: number;
+  limit?: number;
+  is_active?: boolean;
+}
+
+export interface ResignStatusCreateRequest {
+  name: string;
+  description?: string | null;
+  color?: string | null;
+  is_default?: boolean;
+  is_active?: boolean;
+}
+
+export interface ResignStatusUpdateRequest {
+  name?: string | null;
+  description?: string | null;
+  color?: string | null;
+  is_default?: boolean | null;
+  is_active?: boolean | null;
+}
+
+export interface ResignStatusResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  color: string | null;
+  is_default: boolean;
+  is_active: boolean;
+  create_by: string | null;
+  company_code: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ResignStatusListParams {
+  skip?: number;
+  limit?: number;
+  is_active?: boolean;
+}
+
+export interface ResignEmployeeSummary {
+  id: string;
+  employee_code: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  position: string | null;
+}
+
+export interface ResignCreateRequest {
+  employee_id: string;
+  resign_type_id?: string | null;
+  resign_status_id?: string | null;
+  resign_date: string;
+  last_working_day: string;
+  notice_period_days?: number | null;
+  reason: string;
+  notes?: string | null;
+  blacklist?: boolean;
+  blacklist_reason?: string | null;
+  handover_completed?: boolean;
+  exit_interview_completed?: boolean;
+}
+
+export interface ResignUpdateRequest {
+  resign_type_id?: string | null;
+  resign_status_id?: string | null;
+  resign_date?: string | null;
+  last_working_day?: string | null;
+  notice_period_days?: number | null;
+  reason?: string | null;
+  notes?: string | null;
+  blacklist?: boolean | null;
+  blacklist_reason?: string | null;
+  handover_completed?: boolean | null;
+  exit_interview_completed?: boolean | null;
+}
+
+export interface ResignReviewRequest {
+  resign_status_id: string;
+  review_note?: string | null;
+  blacklist?: boolean | null;
+  blacklist_reason?: string | null;
+}
+
+export interface ResignResponse {
+  id: string;
+  employee_id: string;
+  employee: ResignEmployeeSummary | null;
+  resign_type_id: string | null;
+  resign_type: { id: string; name: string } | null;
+  resign_status_id: string | null;
+  resign_status: { id: string; name: string; color: string | null } | null;
+  resign_date: string;
+  last_working_day: string;
+  notice_period_days: number | null;
+  reason: string;
+  notes: string | null;
+  blacklist: boolean;
+  blacklist_reason: string | null;
+  handover_completed: boolean;
+  exit_interview_completed: boolean;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+  create_by: string | null;
+  company_code: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ResignListParams {
+  skip?: number;
+  limit?: number;
+  employee_id?: string;
+  resign_type_id?: string;
+  resign_status_id?: string;
+  blacklist?: boolean;
+  search?: string;
 }
 
 export interface EmployeeTypeListParams {
@@ -138,6 +284,7 @@ export interface EmployeeResponse {
   department_id: string | null;
   position_id: string | null;
   employee_type_id: string | null;
+  employee_type?: { id: string; name: string } | null;
   position: string | null;
   employment_type: EmploymentType;
   status: EmployeeStatus;
@@ -177,6 +324,151 @@ export interface EmployeeTypeResponse {
   company_code: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface ResignTypeCreateRequest {
+  name: string;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface ResignTypeUpdateRequest {
+  name?: string | null;
+  description?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface ResignTypeResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  create_by: string | null;
+  company_code: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ResignTypeListParams {
+  skip?: number;
+  limit?: number;
+  is_active?: boolean;
+}
+
+export interface ResignStatusCreateRequest {
+  name: string;
+  description?: string | null;
+  color?: string | null;
+  is_default?: boolean;
+  is_active?: boolean;
+}
+
+export interface ResignStatusUpdateRequest {
+  name?: string | null;
+  description?: string | null;
+  color?: string | null;
+  is_default?: boolean | null;
+  is_active?: boolean | null;
+}
+
+export interface ResignStatusResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  color: string | null;
+  is_default: boolean;
+  is_active: boolean;
+  create_by: string | null;
+  company_code: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ResignStatusListParams {
+  skip?: number;
+  limit?: number;
+  is_active?: boolean;
+}
+
+export interface ResignEmployeeSummary {
+  id: string;
+  employee_code: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  position: string | null;
+}
+
+export interface ResignCreateRequest {
+  employee_id: string;
+  resign_type_id?: string | null;
+  resign_status_id?: string | null;
+  resign_date: string;
+  last_working_day: string;
+  notice_period_days?: number | null;
+  reason: string;
+  notes?: string | null;
+  blacklist?: boolean;
+  blacklist_reason?: string | null;
+  handover_completed?: boolean;
+  exit_interview_completed?: boolean;
+}
+
+export interface ResignUpdateRequest {
+  resign_type_id?: string | null;
+  resign_status_id?: string | null;
+  resign_date?: string | null;
+  last_working_day?: string | null;
+  notice_period_days?: number | null;
+  reason?: string | null;
+  notes?: string | null;
+  blacklist?: boolean | null;
+  blacklist_reason?: string | null;
+  handover_completed?: boolean | null;
+  exit_interview_completed?: boolean | null;
+}
+
+export interface ResignReviewRequest {
+  resign_status_id: string;
+  review_note?: string | null;
+  blacklist?: boolean | null;
+  blacklist_reason?: string | null;
+}
+
+export interface ResignResponse {
+  id: string;
+  employee_id: string;
+  employee: ResignEmployeeSummary | null;
+  resign_type_id: string | null;
+  resign_type: { id: string; name: string } | null;
+  resign_status_id: string | null;
+  resign_status: { id: string; name: string; color: string | null } | null;
+  resign_date: string;
+  last_working_day: string;
+  notice_period_days: number | null;
+  reason: string;
+  notes: string | null;
+  blacklist: boolean;
+  blacklist_reason: string | null;
+  handover_completed: boolean;
+  exit_interview_completed: boolean;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+  create_by: string | null;
+  company_code: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ResignListParams {
+  skip?: number;
+  limit?: number;
+  employee_id?: string;
+  resign_type_id?: string;
+  resign_status_id?: string;
+  blacklist?: boolean;
+  search?: string;
 }
 
 export interface EmployeeTypeListParams {

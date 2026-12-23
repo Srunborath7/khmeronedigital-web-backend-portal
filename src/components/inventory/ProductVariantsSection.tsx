@@ -227,14 +227,13 @@ export function ProductVariantsSection({
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
             {loading ? (
-              <tr>
-                <td
-                  colSpan={4}
-                  className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400"
-                >
-                  Loading variants...
-                </td>
-              </tr>
+              Array.from({ length: 3 }).map((_, i) => (
+                <tr key={i}>
+                  <td colSpan={4} className="px-4 py-3">
+                    <div className="h-6 w-full animate-pulse rounded-lg bg-slate-100 dark:bg-white/[0.06]" />
+                  </td>
+                </tr>
+              ))
             ) : variants.length === 0 ? (
               <tr>
                 <td

@@ -107,8 +107,9 @@ function AdminUserDetailContent() {
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35] dark:text-slate-400">
-        Loading account...
+      <div className="w-full space-y-4">
+        <div className="h-24 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-white/[0.06]" />
+        <div className="h-56 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-white/[0.06]" />
       </div>
     );
   }

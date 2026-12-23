@@ -721,7 +721,7 @@ export default function AttendanceSettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="w-full space-y-5">
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
@@ -855,8 +855,13 @@ export default function AttendanceSettingsPage() {
         </div>
 
         {loading ? (
-          <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
-            Loading attendance settings...
+          <div className="mt-6 space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-12 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]"
+              />
+            ))}
           </div>
         ) : activeTab === "general" ? (
           <div className="mt-6 space-y-6">

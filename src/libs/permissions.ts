@@ -160,6 +160,18 @@ export const PERMISSIONS = {
     update: 'supplier.update',
     delete: 'supplier.delete',
   },
+  resign: {
+    read: 'resign.read',
+    create: 'resign.create',
+    update: 'resign.update',
+    delete: 'resign.delete',
+  },
+  setting: {
+    read: 'setting.read',
+    create: 'setting.create',
+    update: 'setting.update',
+    delete: 'setting.delete',
+  },
   users: {
     read: 'users:read',
   },

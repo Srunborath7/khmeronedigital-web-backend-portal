@@ -214,7 +214,7 @@ export function EmployeeForm({
         </div>
         <div className="flex items-center gap-2.5">
           <Link
-            href="/employee"
+            href="/employee/list"
             className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
           >
             Cancel

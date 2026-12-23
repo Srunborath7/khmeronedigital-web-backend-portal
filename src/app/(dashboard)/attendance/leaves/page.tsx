@@ -1095,8 +1095,13 @@ export default function LeaveRequestsPage() {
 
       <div className={viewMode === "kanban" ? "block" : "lg:hidden"}>
         {loading ? (
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35] dark:text-slate-400">
-            Loading leave requests...
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-36 animate-pulse rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-cyan-500/15 dark:bg-[#111C35]"
+              />
+            ))}
           </div>
         ) : filteredRequests.length === 0 ? (
           <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35] dark:text-slate-400">
@@ -1257,14 +1262,13 @@ export default function LeaveRequestsPage() {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               {loading ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    Loading leave requests...
-                  </td>
-                </tr>
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i}>
+                    <td colSpan={6} className="px-5 py-3">
+                      <div className="h-9 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]" />
+                    </td>
+                  </tr>
+                ))
               ) : filteredRequests.length === 0 ? (
                 <tr>
                   <td

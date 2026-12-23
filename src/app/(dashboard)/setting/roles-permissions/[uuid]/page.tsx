@@ -328,8 +328,9 @@ function RoleDetailContent() {
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35] dark:text-slate-400">
-        Loading role details...
+      <div className="w-full space-y-4">
+        <div className="h-24 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-white/[0.06]" />
+        <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-white/[0.06]" />
       </div>
     );
   }
@@ -351,7 +352,7 @@ function RoleDetailContent() {
   }
 
   return (
-    <form onSubmit={handleSaveAll} className="mx-auto max-w-7xl space-y-5">
+    <form onSubmit={handleSaveAll} className="w-full space-y-5">
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">

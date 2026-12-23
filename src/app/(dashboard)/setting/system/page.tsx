@@ -43,6 +43,34 @@ const DEFAULT_GENERAL: GeneralPreferences = {
 };
 
 const STORAGE_KEY = 'fp_system_general_settings';
+const BRANDING_STORAGE_KEY = 'fp_system_branding_settings';
+
+interface BrandingPreferences {
+  logoUrl: string;
+  faviconUrl: string;
+  signInBgUrl: string;
+  primaryColor: string;
+  emailFooter: string;
+}
+
+const DEFAULT_BRANDING: BrandingPreferences = {
+  logoUrl: '/logo.png',
+  faviconUrl: '/favicon.ico',
+  signInBgUrl: '',
+  primaryColor: '#0D87FF',
+  emailFooter: '',
+};
+
+function readStoredBranding(): BrandingPreferences {
+  if (typeof window === 'undefined') return DEFAULT_BRANDING;
+  try {
+    const raw = localStorage.getItem(BRANDING_STORAGE_KEY);
+    if (!raw) return DEFAULT_BRANDING;
+    return { ...DEFAULT_BRANDING, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_BRANDING;
+  }
+}
 
 const INPUT_CLASS =
   'w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:border-[#22D3EE]/50';
@@ -73,6 +101,7 @@ export default function SystemSettingsPage() {
 
   // General & Region preferences
   const [general, setGeneral] = useState<GeneralPreferences>(readStoredGeneral);
+  const [branding, setBranding] = useState<BrandingPreferences>(readStoredBranding);
   const [draftLocale, setDraftLocale] = useState<Locale>(locale);
   const [draftTheme, setDraftTheme] = useState<Theme>(theme);
   const [systemNameError, setSystemNameError] = useState<string | null>(null);
@@ -121,6 +150,7 @@ export default function SystemSettingsPage() {
 
   function handleDiscard() {
     setGeneral(readStoredGeneral());
+    setBranding(readStoredBranding());
     setDraftLocale(locale);
     setDraftTheme(theme);
     setSystemNameError(null);
@@ -139,6 +169,7 @@ export default function SystemSettingsPage() {
     try {
       if (typeof window !== 'undefined') {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(general));
+        localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(branding));
       }
       setLocale(draftLocale);
       setTheme(draftTheme);
@@ -500,70 +531,210 @@ export default function SystemSettingsPage() {
           )}
 
           {activeTab === 'branding' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                  Appearance &amp; Navigation
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Theme mode, sidebar behavior, and saved navigation tabs.
-                </p>
+            <div className="space-y-8">
+              {/* Marks */}
+              <div className="space-y-4">
+                <div className="border-b border-slate-100 pb-3 dark:border-white/[0.08]">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                    Marks
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    The images the portal and its emails carry.
+                  </p>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Logo URL
+                    </label>
+                    <input
+                      type="text"
+                      value={branding.logoUrl}
+                      onChange={(e) =>
+                        setBranding((p) => ({ ...p, logoUrl: e.target.value }))
+                      }
+                      placeholder="/logo.png"
+                      className={INPUT_CLASS}
+                    />
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                      Shown in the sidebar and on the sign-in screen.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Favicon URL
+                    </label>
+                    <input
+                      type="text"
+                      value={branding.faviconUrl}
+                      onChange={(e) =>
+                        setBranding((p) => ({ ...p, faviconUrl: e.target.value }))
+                      }
+                      placeholder="/favicon.ico"
+                      className={INPUT_CLASS}
+                    />
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                      The browser tab icon.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Sign-in background URL
+                    </label>
+                    <input
+                      type="text"
+                      value={branding.signInBgUrl}
+                      onChange={(e) =>
+                        setBranding((p) => ({ ...p, signInBgUrl: e.target.value }))
+                      }
+                      placeholder="Leave empty for the default gradient"
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              {/* Colour */}
+              <div className="space-y-4">
+                <div className="border-b border-slate-100 pb-3 dark:border-white/[0.08]">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                    Colour
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    The accent every button and highlight is drawn in.
+                  </p>
+                </div>
+
+                <div className="max-w-md space-y-1.5">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Primary colour
+                  </label>
+                  <div className="flex items-center gap-2.5">
+                    <input
+                      type="color"
+                      aria-label="Primary colour picker"
+                      value={
+                        /^#[0-9A-Fa-f]{6}$/.test(branding.primaryColor)
+                          ? branding.primaryColor
+                          : '#0D87FF'
+                      }
+                      onChange={(e) =>
+                        setBranding((p) => ({
+                          ...p,
+                          primaryColor: e.target.value.toUpperCase(),
+                        }))
+                      }
+                      className="h-10 w-10 shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white p-1 dark:border-white/[0.1] dark:bg-[#080F1F]"
+                    />
+                    <input
+                      type="text"
+                      value={branding.primaryColor}
+                      onChange={(e) =>
+                        setBranding((p) => ({ ...p, primaryColor: e.target.value }))
+                      }
+                      placeholder="#0D87FF"
+                      className={`${INPUT_CLASS} font-mono`}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Email */}
+              <div className="space-y-4">
+                <div className="border-b border-slate-100 pb-3 dark:border-white/[0.08]">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                    Email
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    Appended under every message the system sends on its own.
+                  </p>
+                </div>
+
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Theme Mode
+                    Email footer
                   </label>
-                  <Select
-                    ariaLabel="Theme Mode"
-                    value={draftTheme}
-                    onChange={(val) => setDraftTheme(val as Theme)}
-                    options={[
-                      { value: 'system', label: 'System (Auto)' },
-                      { value: 'light', label: 'Light' },
-                      { value: 'dark', label: 'Dark' },
-                    ]}
+                  <textarea
+                    rows={3}
+                    value={branding.emailFooter}
+                    onChange={(e) =>
+                      setBranding((p) => ({ ...p, emailFooter: e.target.value }))
+                    }
+                    placeholder="e.g. KhmerOneDigital · Phnom Penh"
+                    className={INPUT_CLASS}
                   />
+                </div>
+              </div>
+
+              {/* Appearance & Navigation */}
+              <div className="space-y-4">
+                <div className="border-b border-slate-100 pb-3 dark:border-white/[0.08]">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                    Appearance &amp; Navigation
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    Theme mode, sidebar behavior, and saved navigation tabs.
+                  </p>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Theme Mode
+                    </label>
+                    <Select
+                      ariaLabel="Theme Mode"
+                      value={draftTheme}
+                      onChange={(val) => setDraftTheme(val as Theme)}
+                      options={[
+                        { value: 'system', label: 'System (Auto)' },
+                        { value: 'light', label: 'Light' },
+                        { value: 'dark', label: 'Dark' },
+                      ]}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs dark:border-white/[0.08] dark:bg-[#080F1F]/60">
+                    <div>
+                      <div className="font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                        Collapse Sidebar
+                      </div>
+                      <div className="text-slate-500 dark:text-slate-400">
+                        Toggle anytime with ⌘B / Ctrl+B
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={sidebarCollapsed}
+                      onChange={(e) => setSidebarCollapsed(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300 text-primary"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs dark:border-white/[0.08] dark:bg-[#080F1F]/60">
                   <div>
                     <div className="font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                      Collapse Sidebar
+                      Open Navigation Tabs ({tabs.length})
                     </div>
                     <div className="text-slate-500 dark:text-slate-400">
-                      Toggle anytime with ⌘B / Ctrl+B
+                      Reset all saved tabs in the top bar.
                     </div>
                   </div>
-                  <input
-                    type="checkbox"
-                    checked={sidebarCollapsed}
-                    onChange={(e) => setSidebarCollapsed(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-primary"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearTabs();
+                      toast.success('Tabs cleared');
+                    }}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#111C35] dark:text-slate-200"
+                  >
+                    Clear Tabs
+                  </button>
                 </div>
-              </div>
-
-              <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs dark:border-white/[0.08] dark:bg-[#080F1F]/60">
-                <div>
-                  <div className="font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                    Open Navigation Tabs ({tabs.length})
-                  </div>
-                  <div className="text-slate-500 dark:text-slate-400">
-                    Reset all saved tabs in the top bar.
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearTabs();
-                    toast.success('Tabs cleared');
-                  }}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#111C35] dark:text-slate-200"
-                >
-                  Clear Tabs
-                </button>
               </div>
             </div>
           )}
@@ -722,6 +893,28 @@ export default function SystemSettingsPage() {
                   </div>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     Review, approve, or reject employee leave submissions.
+                  </p>
+                </Link>
+                <Link
+                  href="/employee/settings"
+                  className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-primary/40 dark:border-white/[0.08] dark:bg-[#080F1F]/60"
+                >
+                  <div className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                    Employee &amp; Resign Settings →
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Configure employee types, resign types, and resignation workflow statuses.
+                  </p>
+                </Link>
+                <Link
+                  href="/employee/resigns"
+                  className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-primary/40 dark:border-white/[0.08] dark:bg-[#080F1F]/60"
+                >
+                  <div className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                    Resignations →
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Track employee separations, exit checklists, and blacklist status.
                   </p>
                 </Link>
               </div>

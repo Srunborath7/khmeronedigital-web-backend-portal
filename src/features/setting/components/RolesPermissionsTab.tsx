@@ -110,8 +110,13 @@ export function RolesPermissionsTab() {
 
       {/* Roles Card Grid */}
       {loading ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35] dark:text-slate-400">
-          Loading roles...
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-36 animate-pulse rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-cyan-500/15 dark:bg-[#111C35]"
+            />
+          ))}
         </div>
       ) : filteredRoles.length === 0 ? (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35] dark:text-slate-400">

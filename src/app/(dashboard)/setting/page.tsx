@@ -23,7 +23,11 @@ export default function SettingPage() {
               <NavIcon name="users" className="h-5 w-5" />
             </span>
             <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-              {usersLoading ? 'Loading...' : `${activeUsersCount} active`}
+              {usersLoading ? (
+                <span className="inline-block h-3 w-12 animate-pulse rounded bg-emerald-200/80 align-middle dark:bg-emerald-400/20" />
+              ) : (
+                `${activeUsersCount} active`
+              )}
             </span>
           </div>
 
@@ -57,7 +61,11 @@ export default function SettingPage() {
               <NavIcon name="shield" className="h-5 w-5" />
             </span>
             <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-              {rolesLoading ? 'Loading...' : `${roles.length} roles`}
+              {rolesLoading ? (
+                <span className="inline-block h-3 w-12 animate-pulse rounded bg-indigo-200/80 align-middle dark:bg-indigo-400/20" />
+              ) : (
+                `${roles.length} roles`
+              )}
             </span>
           </div>
 
