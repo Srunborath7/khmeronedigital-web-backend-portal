@@ -300,43 +300,56 @@ export function ProductForm({ productId }: ProductFormProps) {
     }
   }
 
+  const selectedCategoryName = useMemo(
+    () => categories.find((c) => c.id === categoryId)?.name ?? "Uncategorized",
+    [categories, categoryId],
+  );
+
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-5xl space-y-6">
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+    <form onSubmit={handleSubmit} className="mx-auto max-w-6xl space-y-5">
+      {/* Top Breadcrumb & Actions */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
           <Link
             href="/inventory"
-            className="transition hover:text-primary dark:hover:text-[#22D3EE]"
+            className="font-medium transition hover:text-primary dark:hover:text-[#22D3EE]"
           >
             Inventory
           </Link>
-          <span>/</span>
+          <span>&gt;</span>
           <Link
             href="/inventory/products"
-            className="transition hover:text-primary dark:hover:text-[#22D3EE]"
+            className="font-medium transition hover:text-primary dark:hover:text-[#22D3EE]"
           >
             Products
           </Link>
-          <span>/</span>
-          <span className="font-medium text-slate-800 dark:text-slate-200">
+          <span>&gt;</span>
+          <span className="truncate font-semibold text-slate-900 dark:text-[#F1F5F9]">
             {isEdit ? name || "Edit Product" : "New Product"}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/inventory/products"
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
+            className="inline-flex h-9 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.1] dark:bg-[#111C35] dark:text-[#F1F5F9] dark:hover:bg-white/[0.06]"
           >
             Cancel
           </Link>
+          {isEdit && productId && (
+            <Link
+              href={`/inventory/products/${productId}/view`}
+              className="inline-flex h-9 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.1] dark:bg-[#111C35] dark:text-[#F1F5F9] dark:hover:bg-white/[0.06]"
+            >
+              View Page
+            </Link>
+          )}
           {isEdit && (
             <button
               type="button"
               disabled={deleting || saving || loading}
               onClick={handleDelete}
-              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+              className="inline-flex h-9 items-center rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
             >
               {deleting ? "Deleting..." : "Delete"}
             </button>
@@ -344,7 +357,7 @@ export function ProductForm({ productId }: ProductFormProps) {
           <button
             type="submit"
             disabled={saving || loading || uploadingPhoto}
-            className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:opacity-60"
+            className="inline-flex h-9 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:opacity-60"
           >
             {saving ? "Saving..." : isEdit ? "Save Changes" : "Create Product"}
           </button>
@@ -358,91 +371,26 @@ export function ProductForm({ productId }: ProductFormProps) {
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white py-16 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35] dark:text-slate-400">
-          Loading product details...
+        <div className="space-y-4">
+          <div className="h-28 animate-pulse rounded-3xl bg-slate-200/70 dark:bg-white/[0.06]" />
+          <div className="h-[460px] animate-pulse rounded-3xl bg-slate-200/70 dark:bg-white/[0.06]" />
         </div>
       ) : (
         <div className="space-y-6">
-          {/* General Info with Photo beside Product Name */}
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
-              General Information
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Core product identity, photo, classification, and unit details.
-            </p>
+          {/* Unified Product Card matching Detail View */}
+          <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
+            {/* Top Hero Header: Product Image + Summary (No Barcode) */}
+            <div className="flex flex-col gap-5 border-b border-slate-100 bg-gradient-to-br from-slate-50/90 via-white to-primary/[0.04] p-4 sm:p-6 md:flex-row md:items-center md:gap-7 dark:border-white/[0.08] dark:from-[#0D162B] dark:via-[#111C35] dark:to-[#22D3EE]/[0.05]">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleFileChange}
+                className="hidden"
+              />
 
-            {/* Top Header Row: Product Name + Type on left, Photo Upload on right */}
-            <div className="mt-5 flex flex-col-reverse gap-5 sm:flex-row sm:items-start">
-              <div className="flex-1 space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Product Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      if (nameError) setNameError(null);
-                    }}
-                    placeholder="e.g. Wireless Barcode Scanner"
-                    className={INPUT_CLASS}
-                  />
-                  {nameError && (
-                    <p className="mt-1 text-xs text-rose-500">{nameError}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Product Type
-                  </label>
-                  <div className="grid gap-2.5 sm:grid-cols-3">
-                    {PRODUCT_TYPE_OPTIONS.map((opt) => {
-                      const active = productType === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => setProductType(opt.value)}
-                          className={`rounded-xl border px-3.5 py-2.5 text-left transition ${
-                            active
-                              ? "border-primary bg-primary/5 ring-1 ring-primary/30 dark:border-[#22D3EE] dark:bg-[#22D3EE]/10 dark:ring-[#22D3EE]/30"
-                              : "border-slate-200 bg-slate-50/70 hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#080F1F]/60 dark:hover:border-white/20"
-                          }`}
-                        >
-                          <div
-                            className={`text-xs font-semibold ${
-                              active
-                                ? "text-primary dark:text-[#22D3EE]"
-                                : "text-slate-800 dark:text-slate-200"
-                            }`}
-                          >
-                            {opt.label}
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                            {opt.hint}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Compact Square Photo Upload right beside Name */}
-              <div className="w-full shrink-0 sm:w-36">
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Photo
-                </label>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
+              {/* Image Showcase + Explicit Controls (Works cleanly on Mobile & Desktop) */}
+              <div className="w-full shrink-0 md:w-52">
                 <div
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -453,44 +401,26 @@ export function ProductForm({ productId }: ProductFormProps) {
                   onClick={() =>
                     !uploadingPhoto && fileInputRef.current?.click()
                   }
-                  title="Click or drag photo (JPG, PNG, WEBP, GIF · max 5 MB)"
-                  className={`group relative flex h-36 w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed transition sm:w-36 ${
+                  className={`group relative flex h-56 w-full cursor-pointer items-center justify-center overflow-hidden rounded-2xl border bg-white p-3 shadow-2xs transition md:h-48 dark:bg-[#080F1F] ${
                     dragOver
                       ? "border-primary bg-primary/5 dark:border-[#22D3EE] dark:bg-[#22D3EE]/10"
-                      : "border-slate-200 bg-slate-50/70 hover:border-primary/50 dark:border-white/[0.12] dark:bg-[#080F1F]/60 dark:hover:border-[#22D3EE]/40"
+                      : "border-slate-200/80 hover:border-primary/40 dark:border-white/[0.1] dark:hover:border-[#22D3EE]/40"
                   }`}
                 >
                   {imageUrl ? (
-                    <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={imageUrl}
-                        alt={name || "Product preview"}
-                        className="h-full w-full object-cover"
-                      />
-                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[#080F1F]/60 opacity-0 backdrop-blur-[2px] transition group-hover:opacity-100">
-                        <span className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-900 shadow">
-                          Change
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setImageUrl("");
-                          }}
-                          className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow hover:bg-rose-700"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </>
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={imageUrl}
+                      alt={name || "Product preview"}
+                      className="h-full w-full rounded-xl object-contain transition duration-300 group-hover:scale-[1.03]"
+                    />
                   ) : (
-                    <div className="px-2 text-center">
-                      <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-[#06B6D4]/15 dark:text-[#22D3EE]">
+                    <div className="px-3 text-center">
+                      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary dark:bg-[#06B6D4]/15 dark:text-[#22D3EE]">
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
-                          width="18"
-                          height="18"
+                          width="20"
+                          height="20"
                           viewBox="0 0 24 24"
                           fill="none"
                           stroke="currentColor"
@@ -504,213 +434,352 @@ export function ProductForm({ productId }: ProductFormProps) {
                           <line x1="12" y1="3" x2="12" y2="15" />
                         </svg>
                       </div>
-                      <p className="mt-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                        {uploadingPhoto ? "Uploading..." : "Upload Photo"}
+                      <p className="mt-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        {uploadingPhoto ? "Uploading..." : "Click or drag photo"}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-slate-400">
-                        Max 5 MB
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        JPG, PNG, WEBP · Max 5 MB
                       </p>
                     </div>
                   )}
 
                   {uploadingPhoto && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-[#080F1F]/50 text-[11px] font-semibold text-white backdrop-blur-[2px]">
+                    <div className="absolute inset-0 flex items-center justify-center bg-[#080F1F]/50 text-xs font-semibold text-white backdrop-blur-[2px]">
                       Uploading...
                     </div>
                   )}
                 </div>
-              </div>
-            </div>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  SKU (optional)
-                </label>
-                <input
-                  type="text"
-                  value={sku}
-                  onChange={(e) => setSku(e.target.value)}
-                  placeholder="Auto-generated if blank"
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Barcode (optional)
-                </label>
-                <input
-                  type="text"
-                  value={barcode}
-                  onChange={(e) => setBarcode(e.target.value)}
-                  placeholder="Auto-generated if enabled"
-                  className={INPUT_CLASS}
-                />
+                <div className="mt-2.5 flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={uploadingPhoto}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex h-8 flex-1 items-center justify-center rounded-xl border border-slate-200/90 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-primary/40 hover:text-primary disabled:opacity-60 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-slate-200 dark:hover:border-[#22D3EE]/40 dark:hover:text-[#22D3EE]"
+                  >
+                    {imageUrl ? "Change Photo" : "Upload Photo"}
+                  </button>
+                  {imageUrl && (
+                    <button
+                      type="button"
+                      disabled={uploadingPhoto}
+                      onClick={() => setImageUrl("")}
+                      className="inline-flex h-8 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 disabled:opacity-60 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Category
-                </label>
-                <Select
-                  ariaLabel="Category"
-                  value={categoryId}
-                  onChange={setCategoryId}
-                  options={[
-                    { value: "", label: "None" },
-                    ...categories.map((c) => ({ value: c.id, label: c.name })),
-                  ]}
-                />
-              </div>
+              {/* Product Title & Stat Cards */}
+              <div className="min-w-0 flex-1 space-y-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-[#F1F5F9]">
+                    {name.trim() || (isEdit ? "Untitled Product" : "Create New Product")}
+                  </h1>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      isActive
+                        ? "border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                        : "border border-slate-200 bg-slate-100 text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-400"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        isActive ? "bg-emerald-500" : "bg-slate-400"
+                      }`}
+                    />
+                    {isActive ? "Active" : "Inactive"}
+                  </span>
+                </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Unit of Measure
-                </label>
-                <Select
-                  ariaLabel="Unit of Measure"
-                  value={unitId}
-                  onChange={setUnitId}
-                  options={[
-                    { value: "", label: "None" },
-                    ...units.map((u) => ({
-                      value: u.id,
-                      label: `${u.name} (${u.symbol})`,
-                    })),
-                  ]}
-                />
-              </div>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div className="rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 dark:border-white/[0.08] dark:bg-[#080F1F]/70">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      SKU
+                    </div>
+                    <div className="mt-0.5 truncate font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+                      #{sku.trim() || "AUTO-SKU"}
+                    </div>
+                  </div>
 
-              <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Description
-                </label>
-                <textarea
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Product specifications, packaging notes, or internal remarks..."
-                  className={INPUT_CLASS}
-                />
-              </div>
-            </div>
-          </div>
-          {/* Pricing & Stock */}
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                  Pricing &amp; Stock Policy
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Configure purchase cost, selling price, and low-stock alert
-                  threshold.
+                  <div className="rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 dark:border-white/[0.08] dark:bg-[#080F1F]/70">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Category
+                    </div>
+                    <div className="mt-0.5 truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
+                      {selectedCategoryName}
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 dark:border-white/[0.08] dark:bg-[#080F1F]/70">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Sale Price
+                    </div>
+                    <div className="mt-0.5 text-sm font-bold tabular-nums text-primary dark:text-[#22D3EE]">
+                      ${(Number(salePrice) || 0).toFixed(2)}
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 dark:border-white/[0.08] dark:bg-[#080F1F]/70">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Margin
+                    </div>
+                    <div
+                      className={`mt-0.5 truncate text-xs font-bold tabular-nums ${
+                        marginSummary.profit >= 0
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-rose-600 dark:text-rose-400"
+                      }`}
+                    >
+                      ${marginSummary.profit.toFixed(2)} (
+                      {marginSummary.marginPct.toFixed(1)}%)
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Drag &amp; drop a photo onto the preview box or use the buttons below it to update the product image.
                 </p>
               </div>
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold tabular-nums text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
-                Profit: ${marginSummary.profit.toFixed(2)} (
-                {marginSummary.marginPct.toFixed(1)}%)
-              </div>
             </div>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-3">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Cost Price ($)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={costPrice}
-                  onChange={(e) => setCostPrice(e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </div>
+            {/* Form Body */}
+            <div className="space-y-6 p-4 sm:p-6">
+                <div>
+                  <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    General Information
+                  </h2>
+                  <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 p-5 dark:border-white/[0.08] dark:bg-[#080F1F]/40">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                        Product Name *
+                      </label>
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          if (nameError) setNameError(null);
+                        }}
+                        placeholder="e.g. Wireless Barcode Scanner"
+                        className={INPUT_CLASS}
+                      />
+                      {nameError && (
+                        <p className="mt-1 text-xs text-rose-500">
+                          {nameError}
+                        </p>
+                      )}
+                    </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Sale Price ($)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={salePrice}
-                  onChange={(e) => setSalePrice(e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                        Product Type
+                      </label>
+                      <div className="grid gap-2.5 sm:grid-cols-3">
+                        {PRODUCT_TYPE_OPTIONS.map((opt) => {
+                          const active = productType === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setProductType(opt.value)}
+                              className={`rounded-xl border px-3.5 py-2.5 text-left transition ${
+                                active
+                                  ? "border-primary bg-primary/5 ring-1 ring-primary/30 dark:border-[#22D3EE] dark:bg-[#22D3EE]/10 dark:ring-[#22D3EE]/30"
+                                  : "border-slate-200 bg-white hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#080F1F]/80 dark:hover:border-white/20"
+                              }`}
+                            >
+                              <div
+                                className={`text-xs font-semibold ${
+                                  active
+                                    ? "text-primary dark:text-[#22D3EE]"
+                                    : "text-slate-800 dark:text-slate-200"
+                                }`}
+                              >
+                                {opt.label}
+                              </div>
+                              <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                {opt.hint}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Low Stock Threshold
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={100000}
-                  value={lowStockThreshold}
-                  onChange={(e) => setLowStockThreshold(e.target.value)}
-                  placeholder="Settings default"
-                  className={INPUT_CLASS}
-                />
-              </div>
-            </div>
-          </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                          SKU (optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={sku}
+                          onChange={(e) => setSku(e.target.value)}
+                          placeholder="Auto-generated if blank"
+                          className={INPUT_CLASS}
+                        />
+                      </div>
 
-          {/* Tracking & Status */}
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs lg:col-span-2 dark:border-cyan-500/15 dark:bg-[#111C35]">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                Inventory Tracking
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Enable lot, expiry, or serial traceability for stock movements.
-              </p>
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                          Barcode (optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={barcode}
+                          onChange={(e) => setBarcode(e.target.value)}
+                          placeholder="Auto-generated if enabled"
+                          className={INPUT_CLASS}
+                        />
+                      </div>
 
-              <div className="mt-4 space-y-3">
-                <ToggleRow
-                  label="Track Batch / Lot Numbers"
-                  description="Require batch or lot codes when receiving and transferring stock."
-                  checked={trackBatch}
-                  onChange={setTrackBatch}
-                />
-                <ToggleRow
-                  label="Track Expiry Dates"
-                  description="Capture expiration dates for perishable or regulated products."
-                  checked={trackExpiry}
-                  onChange={setTrackExpiry}
-                />
-                <ToggleRow
-                  label="Track Serial Numbers"
-                  description="Assign unique serial numbers per individual unit."
-                  checked={trackSerial}
-                  onChange={setTrackSerial}
-                />
-              </div>
-            </div>
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                          Category
+                        </label>
+                        <Select
+                          ariaLabel="Category"
+                          value={categoryId}
+                          onChange={setCategoryId}
+                          options={[
+                            { value: "", label: "None" },
+                            ...categories.map((c) => ({
+                              value: c.id,
+                              label: c.name,
+                            })),
+                          ]}
+                        />
+                      </div>
 
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                Visibility &amp; Status
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Inactive products are hidden from new transactions.
-              </p>
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                          Unit of Measure
+                        </label>
+                        <Select
+                          ariaLabel="Unit of Measure"
+                          value={unitId}
+                          onChange={setUnitId}
+                          options={[
+                            { value: "", label: "None" },
+                            ...units.map((u) => ({
+                              value: u.id,
+                              label: `${u.name} (${u.symbol})`,
+                            })),
+                          ]}
+                        />
+                      </div>
 
-              <div className="mt-4">
-                <ToggleRow
-                  label={isActive ? "Active Product" : "Inactive Product"}
-                  description={
-                    isActive
-                      ? "Available for sales, purchases, and stock operations."
-                      : "Archived from active selection lists."
-                  }
-                  checked={isActive}
-                  onChange={setIsActive}
-                />
+                      <div className="sm:col-span-2">
+                        <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                          Description
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={description}
+                          onChange={(e) => setDescription(e.target.value)}
+                          placeholder="Product specifications, packaging notes, or internal remarks..."
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Pricing &amp; Stock Policy
+                  </h2>
+                  <div className="grid gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 p-5 sm:grid-cols-3 dark:border-white/[0.08] dark:bg-[#080F1F]/40">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                        Cost Price ($)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        value={costPrice}
+                        onChange={(e) => setCostPrice(e.target.value)}
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                        Sale Price ($)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        value={salePrice}
+                        onChange={(e) => setSalePrice(e.target.value)}
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                        Low Stock Threshold
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100000}
+                        value={lowStockThreshold}
+                        onChange={(e) => setLowStockThreshold(e.target.value)}
+                        placeholder="Settings default"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+              <div className="grid gap-6 lg:grid-cols-2">
+                <div>
+                  <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Inventory Tracking
+                  </h2>
+                  <div className="space-y-2.5">
+                    <ToggleRow
+                      label="Track Batch / Lot Numbers"
+                      description="Require batch or lot codes when receiving and transferring stock."
+                      checked={trackBatch}
+                      onChange={setTrackBatch}
+                    />
+                    <ToggleRow
+                      label="Track Expiry Dates"
+                      description="Capture expiration dates for perishable or regulated products."
+                      checked={trackExpiry}
+                      onChange={setTrackExpiry}
+                    />
+                    <ToggleRow
+                      label="Track Serial Numbers"
+                      description="Assign unique serial numbers per individual unit."
+                      checked={trackSerial}
+                      onChange={setTrackSerial}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Visibility &amp; Status
+                  </h2>
+                  <ToggleRow
+                    label={isActive ? "Active Product" : "Inactive Product"}
+                    description={
+                      isActive
+                        ? "Available for sales, purchases, and stock operations."
+                        : "Archived from active selection lists."
+                    }
+                    checked={isActive}
+                    onChange={setIsActive}
+                  />
+                </div>
               </div>
             </div>
           </div>

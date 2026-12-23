@@ -148,7 +148,8 @@ export default function SupplierSettingsPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      {/* Top Breadcrumb & Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           <Link
             href="/suppliers"
@@ -170,56 +171,102 @@ export default function SupplierSettingsPage() {
         </Link>
       </div>
 
+      {/* Main Settings Surface (System Settings Style) */}
       <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Header with Icon */}
+        <div className="flex items-start gap-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20 dark:bg-[#06B6D4]/15 dark:text-[#22D3EE] dark:ring-[#22D3EE]/25">
+            <svg
+              className="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+              <path d="M15 18H9" />
+              <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+              <circle cx="17" cy="18" r="2" />
+              <circle cx="7" cy="18" r="2" />
+            </svg>
+          </div>
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
-              Supplier Types ({supplierTypes.length})
+              Supplier Settings
             </h1>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Manage supplier types inline (e.g. Manufacturer, Wholesaler, Distributor). Click a status pill to toggle active/inactive.
+              Configure supplier classifications and vendor management defaults.
             </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAdd();
-                }
-              }}
-              placeholder="New supplier type..."
-              className="h-9 w-48 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0D87FF] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0D87FF] dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-            />
-            <input
-              type="text"
-              value={newDesc}
-              onChange={(e) => setNewDesc(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAdd();
-                }
-              }}
-              placeholder="Description (optional)..."
-              className="h-9 w-56 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0D87FF] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0D87FF] dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-            />
-            <button
-              type="button"
-              disabled={adding}
-              onClick={handleAdd}
-              className="h-9 rounded-lg bg-primary px-3.5 text-xs font-semibold text-white transition hover:bg-primary/90 disabled:opacity-60"
-            >
-              {adding ? 'Adding...' : '+ Add'}
-            </button>
           </div>
         </div>
 
-        <div className="mt-5 overflow-hidden rounded-xl border border-slate-200/80 dark:border-white/[0.08]">
+        {/* Underlined Tabs */}
+        <div className="mt-6 flex flex-wrap gap-1 border-b border-slate-200/80 dark:border-white/[0.08]">
+          <button
+            type="button"
+            className="relative -mb-px inline-flex items-center gap-2 border-b-2 border-primary px-4 py-2.5 text-xs font-semibold text-primary transition dark:border-[#22D3EE] dark:text-[#22D3EE]"
+          >
+            <span>Supplier Types</span>
+            <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]">
+              {supplierTypes.length}
+            </span>
+          </button>
+        </div>
+
+        {/* Tab Body */}
+        <div className="mt-6 space-y-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                Supplier Types
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                Manage supplier types inline (e.g. Manufacturer, Wholesaler, Distributor). Click a status pill to toggle active/inactive.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAdd();
+                  }
+                }}
+                placeholder="New supplier type..."
+                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0D87FF] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0D87FF] sm:w-48 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
+              />
+              <input
+                type="text"
+                value={newDesc}
+                onChange={(e) => setNewDesc(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAdd();
+                  }
+                }}
+                placeholder="Description (optional)..."
+                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0D87FF] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0D87FF] sm:w-56 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
+              />
+              <button
+                type="button"
+                disabled={adding}
+                onClick={handleAdd}
+                className="h-9 rounded-lg bg-primary px-3.5 text-xs font-semibold text-white transition hover:bg-primary/90 disabled:opacity-60"
+              >
+                {adding ? 'Adding...' : '+ Add'}
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-white/[0.08]">
           <table className="w-full text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-slate-500 dark:border-white/[0.08] dark:bg-[#080F1F]/60 dark:text-slate-400">
               <tr>
@@ -449,6 +496,7 @@ export default function SupplierSettingsPage() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       </div>
     </div>
