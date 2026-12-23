@@ -147,7 +147,7 @@ export default function SupplierSettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="w-full space-y-5">
       {/* Top Breadcrumb & Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
@@ -279,14 +279,13 @@ export default function SupplierSettingsPage() {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               {loading ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    Loading supplier types...
-                  </td>
-                </tr>
+                Array.from({ length: 4 }).map((_, i) => (
+                  <tr key={i}>
+                    <td colSpan={5} className="px-4 py-3">
+                      <div className="h-6 w-full animate-pulse rounded-lg bg-slate-100 dark:bg-white/[0.06]" />
+                    </td>
+                  </tr>
+                ))
               ) : supplierTypes.length === 0 ? (
                 <tr>
                   <td

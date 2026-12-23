@@ -22,7 +22,7 @@ export default function NewEmployeePage() {
       if (res.data?.id) {
         router.push(`/employee/${res.data.id}`);
       } else {
-        router.push("/employee");
+        router.push("/employee/list");
       }
       router.refresh();
     } catch (err) {

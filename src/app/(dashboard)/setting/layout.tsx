@@ -85,7 +85,7 @@ function SettingHeader() {
 
 export default function SettingLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="w-full space-y-6">
       <Suspense fallback={<div className="h-24 rounded-2xl bg-white/50 dark:bg-[#111C35]/50" />}>
         <SettingHeader />
       </Suspense>

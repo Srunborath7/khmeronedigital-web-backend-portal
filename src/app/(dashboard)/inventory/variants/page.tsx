@@ -914,11 +914,13 @@ export default function InventoryVariantsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                 {loading ? (
-                  <tr>
-                    <td colSpan={visibleCols.length + 1} className="px-5 py-12 text-center text-xs text-slate-500 dark:text-slate-400">
-                      Loading product variants...
-                    </td>
-                  </tr>
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={i}>
+                      <td colSpan={visibleCols.length + 1} className="px-5 py-3">
+                        <div className="h-9 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]" />
+                      </td>
+                    </tr>
+                  ))
                 ) : filteredVariants.length === 0 ? (
                   <tr>
                     <td colSpan={visibleCols.length + 1} className="px-5 py-12 text-center text-xs text-slate-500 dark:text-slate-400">
@@ -959,9 +961,12 @@ export default function InventoryVariantsPage() {
         }
       >
           {loading ? (
-            <div className="col-span-full rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35]">
-              Loading product variants...
-            </div>
+            Array.from({ length: 3 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-36 animate-pulse rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-cyan-500/15 dark:bg-[#111C35]"
+              />
+            ))
           ) : filteredVariants.length === 0 ? (
             <div className="col-span-full rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35]">
               No product variants found.

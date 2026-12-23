@@ -232,7 +232,7 @@ export function StockForm({ stockId }: StockFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-4xl space-y-6">
+    <form onSubmit={handleSubmit} className="w-full space-y-6">
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">

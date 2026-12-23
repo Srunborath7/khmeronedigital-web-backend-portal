@@ -156,7 +156,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl space-y-5">
+      <div className="w-full space-y-5">
         <div className="h-9 w-64 animate-pulse rounded-xl bg-slate-200/70 dark:bg-white/[0.06]" />
         <div className="h-[520px] animate-pulse rounded-2xl bg-slate-200/70 dark:bg-white/[0.06]" />
       </div>
@@ -165,7 +165,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
 
   if (error || !product) {
     return (
-      <div className="mx-auto max-w-6xl space-y-4">
+      <div className="w-full space-y-4">
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
           {error ?? 'Product not found.'}
         </div>
@@ -305,7 +305,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="w-full space-y-5">
       {/* Top Breadcrumb & Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
@@ -317,7 +317,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
           </Link>
           <span>&gt;</span>
           <Link
-            href="/inventory/products"
+            href="/inventory/catalog"
             className="font-medium transition hover:text-primary dark:hover:text-[#22D3EE]"
           >
             Products

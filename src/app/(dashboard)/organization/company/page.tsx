@@ -246,7 +246,7 @@ function OrganizationCompanyContent() {
   const displayCode = company?.company_code || ownCompanyCode || '—';
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="w-full space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-cyan-500/15 dark:bg-[#111C35]">
         <div>
@@ -292,8 +292,16 @@ function OrganizationCompanyContent() {
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35] dark:text-slate-400">
-          Loading company profile...
+        <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-6 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          <div className="h-5 w-44 animate-pulse rounded bg-slate-200/80 dark:bg-white/[0.08]" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-11 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]"
+              />
+            ))}
+          </div>
         </div>
       ) : (
         <form
@@ -616,8 +624,9 @@ export default function OrganizationCompanyPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-5xl rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35] dark:text-slate-400">
-          Loading company profile...
+        <div className="w-full space-y-4 rounded-2xl border border-slate-200/80 bg-white p-6 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          <div className="h-6 w-52 animate-pulse rounded bg-slate-200/80 dark:bg-white/[0.08]" />
+          <div className="h-48 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]" />
         </div>
       }
     >

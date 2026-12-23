@@ -237,10 +237,10 @@ export default function InventoryPage() {
         count: `${products.length} items`,
         description:
           'Read-only unified view of products, product details, variants, and stock levels.',
+        href: '/inventory/catalog',
         icon: 'boxes' as const,
         accent:
           'bg-cyan-50 text-cyan-600 ring-cyan-200/70 dark:bg-[#22D3EE]/15 dark:text-[#22D3EE] dark:ring-[#22D3EE]/30',
-        onClick: () => setActiveTab('catalog'),
       },
       {
         id: 'products',
@@ -274,6 +274,38 @@ export default function InventoryPage() {
         icon: 'archive' as const,
         accent:
           'bg-emerald-50 text-emerald-600 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
+      },
+      {
+        id: 'categories-brands',
+        title: 'Categories & Brands',
+        count: `${categories.length} categories · ${brands.length} brands`,
+        description:
+          'Organize products into structured categories and brands in Inventory Settings.',
+        href: '/inventory/setting',
+        icon: 'tags' as const,
+        accent:
+          'bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
+      },
+      {
+        id: 'units',
+        title: 'Units of Measure',
+        count: `${unitCount} units`,
+        description:
+          'Configure units and symbols such as pcs, box, kg, and L for product quantities.',
+        href: '/inventory/setting',
+        icon: 'ruler' as const,
+        accent:
+          'bg-purple-50 text-purple-600 ring-purple-200/70 dark:bg-purple-500/15 dark:text-purple-300 dark:ring-purple-500/30',
+      },
+      {
+        id: 'warehouses',
+        title: 'Warehouses',
+        description:
+          'Manage main, branch, transit, cold storage, and virtual warehouse locations.',
+        href: '/organization/warehouse',
+        icon: 'warehouse' as const,
+        accent:
+          'bg-sky-50 text-sky-600 ring-sky-200/70 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30',
       },
       {
         id: 'settings',
@@ -925,7 +957,7 @@ export default function InventoryPage() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('catalog')}
+            onClick={() => router.push('/inventory/catalog')}
             className={`inline-flex h-8 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition ${
               activeTab === 'catalog'
                 ? 'bg-primary text-white shadow-xs'
@@ -1022,7 +1054,7 @@ export default function InventoryPage() {
                 </div>
 
                 <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-semibold text-primary dark:border-white/[0.06] dark:text-[#22D3EE]">
-                  <span>{mod.onClick ? 'View Catalog' : `Open ${mod.title}`}</span>
+                  <span>Open {mod.title}</span>
                   <span className="transition-transform group-hover:translate-x-1">
                     →
                   </span>
@@ -1033,21 +1065,8 @@ export default function InventoryPage() {
             const cardClass =
               'group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md dark:border-cyan-500/15 dark:bg-[#111C35] dark:hover:border-[#22D3EE]/40';
 
-            if (mod.onClick) {
-              return (
-                <button
-                  key={mod.id}
-                  type="button"
-                  onClick={mod.onClick}
-                  className={cardClass}
-                >
-                  {cardBody}
-                </button>
-              );
-            }
-
             return (
-              <Link key={mod.id} href={mod.href!} className={cardClass}>
+              <Link key={mod.id} href={mod.href} className={cardClass}>
                 {cardBody}
               </Link>
             );
@@ -1202,8 +1221,13 @@ export default function InventoryPage() {
           </div>
 
           {loading ? (
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">
-              Loading inventory...
+            <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-cyan-500/15 dark:bg-[#111C35]">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-12 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]"
+                />
+              ))}
             </div>
           ) : filteredRows.length === 0 ? (
             <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">

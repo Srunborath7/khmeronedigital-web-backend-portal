@@ -12,25 +12,31 @@ const ORG_MODULES = [
     title: 'Department',
     description: 'Organize teams into departments and reporting structures.',
     href: '/organization/department',
-    icon: 'users' as const,
+    icon: 'sitemap' as const,
   },
   {
     title: 'Branch',
     description: 'Configure office branches, addresses, and regional locations.',
     href: '/organization/branch',
-    icon: 'building' as const,
+    icon: 'map-pin' as const,
   },
   {
     title: 'Warehouse',
     description: 'Configure office warehouses, addresses, and regional locations.',
     href: '/organization/warehouse',
-    icon: 'building' as const,
+    icon: 'warehouse' as const,
+  },
+  {
+    title: 'Company Chart',
+    description: 'Visualize reporting hierarchy from CEO and Managers to team members.',
+    href: '/organization/chart',
+    icon: 'sitemap' as const,
   },
 ];
 
 export default function OrganizationPage() {
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="w-full space-y-6">
       <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-cyan-500/15 dark:bg-[#111C35]">
         <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
           Organization

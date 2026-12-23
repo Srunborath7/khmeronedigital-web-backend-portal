@@ -1390,8 +1390,13 @@ export default function HolidaysPage() {
           }}
         />
       ) : loading ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">
-          Loading holidays...
+        <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-12 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]"
+            />
+          ))}
         </div>
       ) : sortedHolidays.length === 0 ? (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">

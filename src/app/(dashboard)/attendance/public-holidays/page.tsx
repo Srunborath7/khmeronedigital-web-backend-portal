@@ -270,8 +270,16 @@ export default function EmployeePublicHolidaysPage() {
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white px-6 py-12 text-center text-xs text-slate-500 dark:border-cyan-500/15 dark:bg-[#111C35] dark:text-slate-400">
-          Loading public holidays...
+        <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-6 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          <div className="h-8 w-56 animate-pulse rounded-lg bg-slate-200/70 dark:bg-white/[0.07]" />
+          <div className="grid gap-3 sm:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-32 animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]"
+              />
+            ))}
+          </div>
         </div>
       ) : (
         <YearHolidayCalendar

@@ -128,14 +128,13 @@ export function AdminUsersTab() {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               {loading ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    Loading admin users...
-                  </td>
-                </tr>
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i}>
+                    <td colSpan={6} className="px-5 py-3">
+                      <div className="h-8 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]" />
+                    </td>
+                  </tr>
+                ))
               ) : accounts.length === 0 ? (
                 <tr>
                   <td

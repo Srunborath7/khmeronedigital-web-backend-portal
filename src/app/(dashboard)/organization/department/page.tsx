@@ -7,8 +7,9 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent,
 } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ColumnVisibilityMenu } from '@/components/ui/DataTable';
 import {
   OdooSearchBar,
@@ -16,18 +17,13 @@ import {
   type SearchFieldSuggestion,
   type SearchFilterSection,
 } from '@/components/ui/OdooSearchBar';
-import { Select } from '@/components/ui/Select';
 import { employeeApi, type EmployeeResponse } from '@/services/employee';
 import {
   departmentApi,
-  type DepartmentCreateRequest,
   type DepartmentResponse,
 } from '@/services/organization';
 import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
-
-const INPUT_CLASS =
-  'w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:border-[#22D3EE]/50';
 
 const SORT_LABELS = {
   default: 'Default',
@@ -36,6 +32,7 @@ const SORT_LABELS = {
 } as const;
 
 export default function OrganizationDepartmentPage() {
+  const router = useRouter();
   const [departments, setDepartments] = useState<DepartmentResponse[]>([]);
   const [employees, setEmployees] = useState<EmployeeResponse[]>([]);
   const [loading, setLoading] = useState(true);
@@ -67,17 +64,6 @@ export default function OrganizationDepartmentPage() {
     'status',
   ]);
   const showCol = (key: string) => visibleCols.includes(key);
-
-  // Modal state
-  const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState<DepartmentResponse | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [managerId, setManagerId] = useState('');
-  const [isActive, setIsActive] = useState(true);
-  const [nameError, setNameError] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -433,59 +419,8 @@ export default function OrganizationDepartmentPage() {
     );
   }
 
-  function openCreate() {
-    setEditing(null);
-    setName('');
-    setDescription('');
-    setManagerId('');
-    setIsActive(true);
-    setNameError(undefined);
-    setShowForm(true);
-  }
-
   function openEdit(dept: DepartmentResponse) {
-    setEditing(dept);
-    setName(dept.name);
-    setDescription(dept.description ?? '');
-    setManagerId(dept.manager_id ?? '');
-    setIsActive(dept.is_active);
-    setNameError(undefined);
-    setShowForm(true);
-  }
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (name.trim().length < 2) {
-      setNameError('Minimum 2 characters');
-      return;
-    }
-
-    setSaving(true);
-    const payload: DepartmentCreateRequest = {
-      name: name.trim(),
-      description: description.trim() || null,
-      manager_id: managerId || null,
-      is_active: isActive,
-    };
-
-    try {
-      if (editing) {
-        await departmentApi.update(editing.id, payload);
-        toast.success('Department updated', payload.name);
-      } else {
-        await departmentApi.create(payload);
-        toast.success('Department created', payload.name);
-      }
-      setShowForm(false);
-      await reload();
-    } catch (err) {
-      toast.error(
-        'Save failed',
-        err instanceof ApiError ? err.message : 'Unable to save department.'
-      );
-    } finally {
-      setSaving(false);
-    }
+    router.push(`/organization/department/${dept.id}`);
   }
 
   async function handleBulkStatus(nextActive: boolean) {
@@ -761,13 +696,12 @@ export default function OrganizationDepartmentPage() {
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-xs lg:flex-row lg:items-center lg:justify-between dark:border-cyan-500/15 dark:bg-[#111C35]">
         {/* Left: Add + Actions */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={openCreate}
+          <Link
+            href="/organization/department/new"
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90"
           >
             + Add Department
-          </button>
+          </Link>
 
           {selectedIds.length > 0 && (
             <div ref={actionsRef} className="relative">
@@ -1030,8 +964,13 @@ export default function OrganizationDepartmentPage() {
 
       {/* Main Content */}
       {loading ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">
-          Loading departments...
+        <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-12 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]"
+            />
+          ))}
         </div>
       ) : filteredDepartments.length === 0 ? (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">
@@ -1126,117 +1065,6 @@ export default function OrganizationDepartmentPage() {
           ))}
           </div>
         </>
-      )}
-
-      {/* Create / Edit Department Modal */}
-      {showForm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#080F1F]/60 p-4 backdrop-blur-xs"
-          onClick={() => setShowForm(false)}
-        >
-          <form
-            noValidate
-            onSubmit={handleSubmit}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl dark:border-cyan-500/20 dark:bg-[#111C35]"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-white/[0.08]">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                  {editing ? `Edit Department (${editing.code})` : 'Add Department'}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Department code is generated automatically when created.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:opacity-60"
-                >
-                  {saving ? 'Saving...' : editing ? 'Save Changes' : 'Create Department'}
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label
-                  className={`block text-xs font-medium ${
-                    nameError
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  Department Name *
-                  {nameError && <span className="ml-1.5 font-normal">({nameError})</span>}
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    if (nameError) setNameError(undefined);
-                  }}
-                  placeholder="e.g. Engineering"
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Department Manager
-                </label>
-                <Select
-                  ariaLabel="Department Manager"
-                  value={managerId}
-                  onChange={setManagerId}
-                  placeholder="Select manager (optional)"
-                  options={[
-                    { value: '', label: 'Unassigned' },
-                    ...employees.map((emp) => ({
-                      value: emp.id,
-                      label: `${emp.first_name} ${emp.last_name}${emp.employee_code ? ` (${emp.employee_code})` : ''}`,
-                    })),
-                  ]}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Description
-                </label>
-                <textarea
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Optional description of department responsibilities..."
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div>
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
-                  />
-                  Active department
-                </label>
-              </div>
-            </div>
-          </form>
-        </div>
       )}
     </div>
   );

@@ -306,7 +306,7 @@ export function ProductForm({ productId }: ProductFormProps) {
   );
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-6xl space-y-5">
+    <form onSubmit={handleSubmit} className="w-full space-y-5">
       {/* Top Breadcrumb & Actions */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">

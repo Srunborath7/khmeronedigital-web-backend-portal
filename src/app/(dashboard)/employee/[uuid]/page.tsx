@@ -66,7 +66,7 @@ function EmployeeDetailContent() {
     try {
       await employeeApi.remove(employeeId);
       toast.success('Employee deleted', 'The employee record was removed.');
-      router.push('/employee');
+      router.push('/employee/list');
       router.refresh();
     } catch (err) {
       const message =
@@ -83,12 +83,12 @@ function EmployeeDetailContent() {
       <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-cyan-500/15 dark:bg-[#111C35]">
         <div>
           <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-            <Link href="/employee" className="transition hover:text-primary dark:hover:text-[#22D3EE]">
+            <Link href="/employee/list" className="transition hover:text-primary dark:hover:text-[#22D3EE]">
               Employees
             </Link>
             <span>/</span>
             <span className="font-mono text-primary dark:text-[#22D3EE]">
-              {employee?.employee_code ?? employeeId}
+              {employee?.employee_code}
             </span>
           </div>
           <h1 className="mt-2 text-xl font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
