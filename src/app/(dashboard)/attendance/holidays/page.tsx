@@ -1,13 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
-  DataTable,
-  TableActionsMenu,
-  reorderList,
-  type DataTableColumn,
-  type TableActionItem,
-} from '@/components/ui/DataTable';
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
+import { ColumnVisibilityMenu } from '@/components/ui/DataTable';
 import {
   OdooSearchBar,
   type SearchFacet,
@@ -88,6 +90,8 @@ export default function HolidaysPage() {
   const [searchTokens, setSearchTokens] = useState<
     { id: string; field: 'all' | 'name' | 'date' | 'description'; value: string }[]
   >([]);
+  const [groupBy, setGroupBy] = useState<'none' | 'type' | 'paid'>('none');
+  const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'week' | 'month' | 'year' | 'list'>('year');
   const [khmerCalendar, setKhmerCalendar] = useState(true);
   const [importingKh, setImportingKh] = useState(false);
@@ -100,6 +104,35 @@ export default function HolidaysPage() {
   const [saving, setSaving] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [acting, setActing] = useState(false);
+
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const [sortBy, setSortBy] = useState<'default' | 'date_asc' | 'date_desc' | 'name_asc'>('default');
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortRef = useRef<HTMLDivElement>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [visibleCols, setVisibleCols] = useState<string[]>([
+    'holiday',
+    'date',
+    'type',
+    'paid',
+    'recurring',
+  ]);
+  const showCol = (key: string) => visibleCols.includes(key);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (actionsRef.current && !actionsRef.current.contains(e.target as Node)) {
+        setActionsOpen(false);
+      }
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setSortOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const [name, setName] = useState('');
   const [holidayDate, setHolidayDate] = useState('');
@@ -223,6 +256,56 @@ export default function HolidaysPage() {
     });
   }, [holidays, search, typeFilters, searchTokens, viewMode, selectedYear]);
 
+  const sortedHolidays = useMemo(() => {
+    if (sortBy === 'default') return filteredHolidays;
+    return [...filteredHolidays].sort((a, b) => {
+      if (sortBy === 'date_asc') return a.holiday_date.localeCompare(b.holiday_date);
+      if (sortBy === 'date_desc') return b.holiday_date.localeCompare(a.holiday_date);
+      return a.name.localeCompare(b.name);
+    });
+  }, [filteredHolidays, sortBy]);
+
+  const groupedHolidays = useMemo(() => {
+    if (groupBy === 'none') {
+      return [{ key: 'all', label: '', items: sortedHolidays }];
+    }
+    const groups = new Map<string, { label: string; items: HolidayCalendarResponse[] }>();
+    for (const h of sortedHolidays) {
+      let key = 'other';
+      let label = 'Other';
+      if (groupBy === 'type') {
+        key = h.holiday_type;
+        label = h.holiday_type.charAt(0).toUpperCase() + h.holiday_type.slice(1);
+      } else if (groupBy === 'paid') {
+        key = h.is_paid ? 'paid' : 'unpaid';
+        label = h.is_paid ? 'Paid Holidays' : 'Unpaid Holidays';
+      }
+      const existing = groups.get(key);
+      if (existing) {
+        existing.items.push(h);
+      } else {
+        groups.set(key, { label, items: [h] });
+      }
+    }
+    return Array.from(groups.entries()).map(([key, val]) => ({
+      key,
+      label: val.label,
+      items: val.items,
+    }));
+  }, [sortedHolidays, groupBy]);
+
+  const holidayStats = useMemo(() => {
+    let publicCount = 0;
+    for (const h of holidays) {
+      if (h.holiday_type === 'public') publicCount += 1;
+    }
+    return {
+      total: holidays.length,
+      publicCount,
+      otherCount: holidays.length - publicCount,
+    };
+  }, [holidays]);
+
   const holidayFacets: SearchFacet[] = useMemo(() => {
     const list: SearchFacet[] = [];
     for (const ht of typeFilters) {
@@ -248,8 +331,20 @@ export default function HolidaysPage() {
           setSearchTokens((prev) => prev.filter((x) => x.id !== tok.id)),
       });
     }
+    if (groupBy !== 'none') {
+      list.push({
+        id: 'groupby',
+        category: 'Group',
+        label: groupBy === 'type' ? 'Holiday Type' : 'Paid Status',
+        group: 'groupby',
+        onRemove: () => {
+          setGroupBy('none');
+          setCollapsedGroups([]);
+        },
+      });
+    }
     return list;
-  }, [typeFilters, searchTokens]);
+  }, [typeFilters, searchTokens, groupBy]);
 
   const holidayFilterSections: SearchFilterSection[] = useMemo(
     () => [
@@ -396,75 +491,249 @@ export default function HolidaysPage() {
     }
   }
 
-  const tableActions: TableActionItem[] = [
-    ...(selectedIds.length === 1
-      ? [
-          {
-            label: 'Edit',
-            onClick: () => {
-              const target = holidays.find((h) => h.id === selectedIds[0]);
-              if (target) openEdit(target);
-            },
-          },
-        ]
-      : []),
-    {
-      label: selectedIds.length > 1 ? `Delete (${selectedIds.length})` : 'Delete',
-      destructive: true,
-      disabled: acting,
-      onClick: handleDeleteSelected,
-    },
-  ];
+  const allSelected =
+    sortedHolidays.length > 0 &&
+    sortedHolidays.every((h) => selectedIds.includes(h.id));
 
-  const columns: DataTableColumn<HolidayCalendarResponse>[] = [
-    {
-      key: 'holiday',
-      header: 'Holiday',
-      render: (item) => (
-        <div>
-          <div className="font-medium text-slate-900 dark:text-[#F1F5F9]">
-            {item.name}
+  function toggleSelectAll() {
+    if (allSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(sortedHolidays.map((h) => h.id));
+    }
+  }
+
+  function toggleSelectOne(id: string) {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }
+
+  function moveRow(fromId: string, toId: string) {
+    if (fromId === toId) return;
+    setHolidays((prev) => {
+      const fromIndex = prev.findIndex((item) => item.id === fromId);
+      const toIndex = prev.findIndex((item) => item.id === toId);
+      if (fromIndex === -1 || toIndex === -1) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+  }
+
+  function toggleGroupCollapsed(key: string) {
+    setCollapsedGroups((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  }
+
+  function handleExportCsv() {
+    if (sortedHolidays.length === 0) return;
+    const headers = ['Holiday', 'Date', 'Type', 'Paid', 'Recurring', 'Description'];
+    const rows = sortedHolidays.map((h) => [
+      h.name,
+      h.holiday_date,
+      h.holiday_type,
+      h.is_paid ? 'Yes' : 'No',
+      h.is_recurring ? 'Annual' : 'One-time',
+      h.description ?? '',
+    ]);
+    const csv = [headers, ...rows]
+      .map((row) =>
+        row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')
+      )
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `holidays-${selectedYear}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const visibleColCount =
+    1 +
+    ['holiday', 'date', 'type', 'paid', 'recurring'].filter((k) =>
+      showCol(k)
+    ).length;
+
+  function renderHolidayRow(item: HolidayCalendarResponse) {
+    const isSelected = selectedIds.includes(item.id);
+    const isDragged = draggedId === item.id;
+    const isDragOver = dragOverId === item.id && draggedId !== item.id;
+
+    return (
+      <tr
+        key={item.id}
+        draggable
+        onDragStart={() => setDraggedId(item.id)}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (dragOverId !== item.id) setDragOverId(item.id);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (draggedId) moveRow(draggedId, item.id);
+          setDraggedId(null);
+          setDragOverId(null);
+        }}
+        onDragEnd={() => {
+          setDraggedId(null);
+          setDragOverId(null);
+        }}
+        onClick={() => openEdit(item)}
+        className={`cursor-pointer transition ${isDragged ? 'opacity-50' : ''} ${
+          isDragOver
+            ? 'bg-primary/10 ring-2 ring-inset ring-primary/50 dark:bg-[#22D3EE]/15 dark:ring-[#22D3EE]/50'
+            : isSelected
+              ? 'bg-primary/5 dark:bg-[#22D3EE]/10'
+              : 'hover:bg-slate-50/70 dark:hover:bg-white/[0.03]'
+        }`}
+      >
+        <td className="w-16 px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              aria-label={`Select holiday ${item.name}`}
+              checked={isSelected}
+              onChange={() => toggleSelectOne(item.id)}
+              className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+            />
+            <span
+              title="Drag to reorder"
+              className="cursor-grab text-slate-400 hover:text-slate-600 active:cursor-grabbing dark:text-slate-500 dark:hover:text-slate-300"
+            >
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="9" cy="6" r="1.5" />
+                <circle cx="15" cy="6" r="1.5" />
+                <circle cx="9" cy="12" r="1.5" />
+                <circle cx="15" cy="12" r="1.5" />
+                <circle cx="9" cy="18" r="1.5" />
+                <circle cx="15" cy="18" r="1.5" />
+              </svg>
+            </span>
           </div>
-          {item.description && (
-            <div className="text-xs text-slate-500 dark:text-slate-400">
-              {item.description}
+        </td>
+        {showCol('holiday') && (
+          <td className="px-5 py-3.5">
+            <div className="font-medium text-slate-900 dark:text-[#F1F5F9]">
+              {item.name}
             </div>
-          )}
+            {item.description && (
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {item.description}
+              </div>
+            )}
+          </td>
+        )}
+        {showCol('date') && (
+          <td className="px-5 py-3.5 font-mono text-xs text-slate-700 dark:text-slate-300">
+            {item.holiday_date}
+          </td>
+        )}
+        {showCol('type') && (
+          <td className="px-5 py-3.5">
+            <span
+              className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
+                TYPE_BADGE[item.holiday_type]
+              }`}
+            >
+              {item.holiday_type}
+            </span>
+          </td>
+        )}
+        {showCol('paid') && (
+          <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
+            {item.is_paid ? 'Yes' : 'No'}
+          </td>
+        )}
+        {showCol('recurring') && (
+          <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-300">
+            {item.is_recurring ? 'Annual' : 'One-time'}
+          </td>
+        )}
+      </tr>
+    );
+  }
+
+  function renderHolidayCard(item: HolidayCalendarResponse) {
+    const isSelected = selectedIds.includes(item.id);
+    const isDragged = draggedId === item.id;
+    const isDragOver = dragOverId === item.id && draggedId !== item.id;
+
+    return (
+      <div
+        key={item.id}
+        draggable
+        onDragStart={() => setDraggedId(item.id)}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (dragOverId !== item.id) setDragOverId(item.id);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (draggedId) moveRow(draggedId, item.id);
+          setDraggedId(null);
+          setDragOverId(null);
+        }}
+        onDragEnd={() => {
+          setDraggedId(null);
+          setDragOverId(null);
+        }}
+        onClick={() => openEdit(item)}
+        className={`flex cursor-pointer flex-col justify-between rounded-2xl border p-4 shadow-2xs transition hover:shadow-md ${
+          isDragged ? 'opacity-50' : ''
+        } ${
+          isDragOver
+            ? 'border-primary ring-2 ring-primary/40 dark:border-[#22D3EE] dark:ring-[#22D3EE]/40'
+            : isSelected
+              ? 'border-primary bg-primary/5 dark:border-[#22D3EE] dark:bg-[#22D3EE]/10'
+              : 'border-slate-200/80 bg-white hover:border-slate-300 dark:border-cyan-500/15 dark:bg-[#111C35] dark:hover:border-cyan-500/35'
+        }`}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
+                {item.holiday_date}
+              </span>
+              <span
+                className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium capitalize ${
+                  TYPE_BADGE[item.holiday_type]
+                }`}
+              >
+                {item.holiday_type}
+              </span>
+            </div>
+            <h3 className="mt-2 truncate text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+              {item.name}
+            </h3>
+            {item.description && (
+              <p className="mt-0.5 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
+                {item.description}
+              </p>
+            )}
+          </div>
+          <div onClick={(e) => e.stopPropagation()}>
+            <input
+              type="checkbox"
+              aria-label={`Select holiday ${item.name}`}
+              checked={isSelected}
+              onChange={() => toggleSelectOne(item.id)}
+              className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+            />
+          </div>
         </div>
-      ),
-    },
-    {
-      key: 'date',
-      header: 'Date',
-      className: 'font-mono text-xs text-slate-700 dark:text-slate-300',
-      render: (item) => item.holiday_date,
-    },
-    {
-      key: 'type',
-      header: 'Type',
-      render: (item) => (
-        <span
-          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
-            TYPE_BADGE[item.holiday_type]
-          }`}
-        >
-          {item.holiday_type}
-        </span>
-      ),
-    },
-    {
-      key: 'paid',
-      header: 'Paid',
-      className: 'text-xs text-slate-600 dark:text-slate-300',
-      render: (item) => (item.is_paid ? 'Yes' : 'No'),
-    },
-    {
-      key: 'recurring',
-      header: 'Recurring',
-      className: 'text-xs text-slate-600 dark:text-slate-300',
-      render: (item) => (item.is_recurring ? 'Annual' : 'One-time'),
-    },
-  ];
+
+        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-white/[0.06] dark:text-slate-400">
+          <span>{item.is_paid ? 'Paid Holiday' : 'Unpaid'}</span>
+          <span>{item.is_recurring ? 'Annual' : 'One-time'}</span>
+        </div>
+      </div>
+    );
+  }
 
   async function handleImportCambodiaHolidays() {
     setImportingKh(true);
@@ -537,12 +806,78 @@ export default function HolidaysPage() {
           >
             + Add Holiday
           </button>
-          <TableActionsMenu
-            selectedCount={selectedIds.length}
-            actions={tableActions}
-            onClear={() => setSelectedIds([])}
-            disabled={acting}
-          />
+
+          {selectedIds.length > 0 && (
+            <div ref={actionsRef} className="relative">
+              <button
+                type="button"
+                disabled={acting}
+                onClick={() => setActionsOpen((o) => !o)}
+                aria-expanded={actionsOpen}
+                aria-haspopup="menu"
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-60 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-[#F1F5F9] dark:hover:bg-white/[0.06]"
+              >
+                <span>Actions ({selectedIds.length})</span>
+                <svg
+                  className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
+                    actionsOpen ? 'rotate-180' : ''
+                  }`}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+
+              {actionsOpen && (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full z-40 mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-cyan-500/20 dark:bg-[#111C35]"
+                >
+                  {selectedIds.length === 1 && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActionsOpen(false);
+                        const target = holidays.find((h) => h.id === selectedIds[0]);
+                        if (target) openEdit(target);
+                      }}
+                      className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                    >
+                      Edit Holiday
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={acting}
+                    onClick={() => {
+                      setActionsOpen(false);
+                      handleDeleteSelected();
+                    }}
+                    className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                  >
+                    Delete Selected
+                  </button>
+                  <div className="my-1 border-t border-slate-100 dark:border-white/[0.08]" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setActionsOpen(false);
+                      setSelectedIds([]);
+                    }}
+                    className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
+                  >
+                    Clear Selection
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Center: Odoo Search Bar */}
@@ -552,11 +887,37 @@ export default function HolidaysPage() {
             onQueryChange={setSearch}
             facets={holidayFacets}
             filterSections={holidayFilterSections}
+            groupByOptions={
+              viewMode === 'list'
+                ? [
+                    {
+                      id: 'type',
+                      label: 'Holiday Type',
+                      active: groupBy === 'type',
+                      onToggle: () => {
+                        setGroupBy((g) => (g === 'type' ? 'none' : 'type'));
+                        setCollapsedGroups([]);
+                      },
+                    },
+                    {
+                      id: 'paid',
+                      label: 'Paid Status',
+                      active: groupBy === 'paid',
+                      onToggle: () => {
+                        setGroupBy((g) => (g === 'paid' ? 'none' : 'paid'));
+                        setCollapsedGroups([]);
+                      },
+                    },
+                  ]
+                : undefined
+            }
             fieldSuggestions={holidayFieldSuggestions}
             onClearAll={() => {
               setSearch('');
               setTypeFilters([]);
               setSearchTokens([]);
+              setGroupBy('none');
+              setCollapsedGroups([]);
             }}
             placeholder="Search holidays by name, date, or description..."
           />
@@ -718,7 +1079,7 @@ export default function HolidaysPage() {
             </button>
           </div>
 
-          {viewMode !== 'list' && (
+          {viewMode !== 'list' ? (
             <button
               type="button"
               onClick={() => setKhmerCalendar((v) => !v)}
@@ -730,7 +1091,121 @@ export default function HolidaysPage() {
             >
               {khmerCalendar ? 'ខ្មែរ + EN' : 'EN Only'}
             </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={sortedHolidays.length === 0}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-slate-200 dark:hover:bg-white/[0.06]"
+              >
+                <svg className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Export</span>
+              </button>
+
+              <div ref={sortRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setSortOpen((o) => !o)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.1] dark:bg-[#080F1F] dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                >
+                  <svg className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                    <path d="m3 16 4 4 4-4" />
+                    <path d="M7 20V4" />
+                    <path d="m21 8-4-4-4 4" />
+                    <path d="M17 4v16" />
+                  </svg>
+                  <span>Sort</span>
+                </button>
+                {sortOpen && (
+                  <div className="absolute right-0 top-full z-40 mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-cyan-500/20 dark:bg-[#111C35]">
+                    {(
+                      [
+                        ['default', 'Default'],
+                        ['date_asc', 'Date (Earliest)'],
+                        ['date_desc', 'Date (Latest)'],
+                        ['name_asc', 'Name (A–Z)'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          setSortBy(key);
+                          setSortOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
+                          sortBy === key
+                            ? 'bg-primary/10 text-primary dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]'
+                            : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]'
+                        }`}
+                      >
+                        <span>{label}</span>
+                        {sortBy === key && <span>✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
           )}
+        </div>
+      </div>
+
+      {/* Summary KPI Cards */}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-[#06B6D4]/15 dark:text-[#22D3EE]">
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <path d="M16 2v4M8 2v4M3 10h18" />
+            </svg>
+          </span>
+          <div>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Total Holidays
+            </p>
+            <p className="text-lg font-bold tabular-nums text-slate-900 dark:text-[#F1F5F9]">
+              {holidayStats.total}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </span>
+          <div>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Public Holidays
+            </p>
+            <p className="text-lg font-bold tabular-nums text-slate-900 dark:text-[#F1F5F9]">
+              {holidayStats.publicCount}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.42 0l8.58-8.58a1 1 0 0 0 0-1.42L12 2Z" />
+              <path d="M7 7h.01" />
+            </svg>
+          </span>
+          <div>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Company / Regional
+            </p>
+            <p className="text-lg font-bold tabular-nums text-slate-900 dark:text-[#F1F5F9]">
+              {holidayStats.otherCount}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -914,21 +1389,106 @@ export default function HolidaysPage() {
             setEditingEvent(ev);
           }}
         />
+      ) : loading ? (
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          Loading holidays...
+        </div>
+      ) : sortedHolidays.length === 0 ? (
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center text-xs text-slate-400 dark:border-cyan-500/15 dark:bg-[#111C35]">
+          No holidays found. Click &quot;+ Add Holiday&quot; to create one.
+        </div>
       ) : (
-        /* Holidays Table */
-        <DataTable
-          rows={filteredHolidays}
-          columns={columns}
-          loading={loading}
-          loadingText="Loading holidays..."
-          emptyText='No holidays found. Click "+ Add Holiday" to create one.'
-          selectedIds={selectedIds}
-          onSelectedIdsChange={setSelectedIds}
-          onRowClick={openEdit}
-          onReorder={(fromId, toId) =>
-            setHolidays((prev) => reorderList(prev, fromId, toId))
-          }
-        />
+        <>
+          <div className="hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs lg:block dark:border-cyan-500/15 dark:bg-[#111C35]">
+            <div className="overflow-x-auto rounded-2xl">
+              <table className="w-full min-w-[680px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-slate-400">
+                    <th className="w-16 px-4 py-3.5">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          aria-label="Select all holidays"
+                          checked={allSelected}
+                          onChange={toggleSelectAll}
+                          className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                        />
+                        <ColumnVisibilityMenu
+                          columns={[
+                            { key: 'holiday', label: 'Holiday' },
+                            { key: 'date', label: 'Date' },
+                            { key: 'type', label: 'Type' },
+                            { key: 'paid', label: 'Paid' },
+                            { key: 'recurring', label: 'Recurring' },
+                          ]}
+                          visibleKeys={visibleCols}
+                          onChange={setVisibleCols}
+                        />
+                      </div>
+                    </th>
+                    {showCol('holiday') && <th className="px-5 py-3.5">Holiday</th>}
+                    {showCol('date') && <th className="px-5 py-3.5">Date</th>}
+                    {showCol('type') && <th className="px-5 py-3.5">Type</th>}
+                    {showCol('paid') && <th className="px-5 py-3.5">Paid</th>}
+                    {showCol('recurring') && <th className="px-5 py-3.5">Recurring</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                  {groupBy === 'none'
+                    ? sortedHolidays.map((item) => renderHolidayRow(item))
+                    : groupedHolidays.map((group) => {
+                        const isCollapsed = collapsedGroups.includes(group.key);
+                        return (
+                          <Fragment key={group.key}>
+                            <tr
+                              onClick={() => toggleGroupCollapsed(group.key)}
+                              className="cursor-pointer bg-slate-50/90 hover:bg-slate-100/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.07]"
+                            >
+                              <td
+                                colSpan={visibleColCount}
+                                className="px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                              >
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[10px] text-slate-400">
+                                    {isCollapsed ? '▶' : '▼'}
+                                  </span>
+                                  <span>{group.label}</span>
+                                  <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                                    {group.items.length}
+                                  </span>
+                                </div>
+                              </td>
+                            </tr>
+                            {!isCollapsed &&
+                              group.items.map((item) => renderHolidayRow(item))}
+                          </Fragment>
+                        );
+                      })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="space-y-6 lg:hidden">
+            {groupedHolidays.map((group) => (
+              <div key={group.key} className="space-y-3">
+                {groupBy !== 'none' && (
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {group.label}
+                    </h2>
+                    <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                      {group.items.length}
+                    </span>
+                  </div>
+                )}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {group.items.map((item) => renderHolidayCard(item))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
       {/* Date Action Chooser Modal: Add Company Event or Add/Edit Holiday */}
       {dateAction && (

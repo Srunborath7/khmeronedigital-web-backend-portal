@@ -274,6 +274,9 @@ export function Sidebar({
                             {t(`nav.${item.id}`, item.label)}
                           </p>
                           {visibleChildren.map((child) => {
+                            const isInventoryProductView =
+                              pathname.startsWith('/inventory/products/') &&
+                              pathname.endsWith('/view');
                             const matchesChild =
                               pathname === child.href ||
                               pathname.startsWith(`${child.href}/`);
@@ -284,7 +287,12 @@ export function Sidebar({
                                 (pathname === other.href ||
                                   pathname.startsWith(`${other.href}/`))
                             );
-                            const childActive = matchesChild && !hasMoreSpecificSibling;
+                            const childActive =
+                              child.id === 'inventory-overview' && isInventoryProductView
+                                ? true
+                                : child.id === 'inventory-products' && isInventoryProductView
+                                  ? false
+                                  : matchesChild && !hasMoreSpecificSibling;
                             return (
                               <Link
                                 key={child.id}
@@ -313,6 +321,9 @@ export function Sidebar({
                       {!collapsed && hasChildren && isExpanded && (
                         <div className="ml-4 space-y-1 border-l border-slate-200 pl-3 dark:border-slate-800">
                           {visibleChildren.map((child) => {
+                            const isInventoryProductView =
+                              pathname.startsWith('/inventory/products/') &&
+                              pathname.endsWith('/view');
                             const matchesChild =
                               pathname === child.href ||
                               pathname.startsWith(`${child.href}/`);
@@ -323,7 +334,12 @@ export function Sidebar({
                                 (pathname === other.href ||
                                   pathname.startsWith(`${other.href}/`))
                             );
-                            const childActive = matchesChild && !hasMoreSpecificSibling;
+                            const childActive =
+                              child.id === 'inventory-overview' && isInventoryProductView
+                                ? true
+                                : child.id === 'inventory-products' && isInventoryProductView
+                                  ? false
+                                  : matchesChild && !hasMoreSpecificSibling;
                             return (
                               <Link
                                 key={child.id}
