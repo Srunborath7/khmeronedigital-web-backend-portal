@@ -1,0 +1,43 @@
+# Production-safe base config. Dev conveniences (published port) live in
+# docker-compose.override.yml, which `docker compose up` merges
+# automatically. Production must run:
+#
+#   docker compose -f docker-compose.yml up -d --build
+#
+services:
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8002
+        NEXT_PUBLIC_CORE_API_BASE_URL: http://localhost:8004
+        NEXT_PUBLIC_ATTENDANCE_API_BASE_URL: http://localhost:8006
+        NEXT_PUBLIC_INVENTORY_API_BASE_URL: http://localhost:8008
+    container_name: khmeronedigital-web-backend-portal
+    restart: unless-stopped
+    # No `ports:` here on purpose — reached through Nginx gateway over khmeronedigital-net.
+    networks:
+      - khmeronedigital-net
+    env_file:
+      - .env
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  khmeronedigital-net:
+    external: true

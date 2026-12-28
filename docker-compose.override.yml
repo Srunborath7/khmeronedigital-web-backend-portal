@@ -1,0 +1,9 @@
+services:
+  web:
+    ports:
+      - "3000:3000"
+
+    networks:
+      - khmeronedigital-net
+
+    read_only: false
