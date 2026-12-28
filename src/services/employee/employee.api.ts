@@ -22,6 +22,8 @@ import type {
   ResignTypeResponse,
   ResignTypeUpdateRequest,
   ResignUpdateRequest,
+  SystemSettingResponse,
+  SystemSettingUpsertRequest,
 } from './type';
 
 const CORE_BASE_URL = (
@@ -47,6 +49,10 @@ const RESIGN_STATUS_PREFIX = CORE_BASE_URL
 const RESIGN_PREFIX = CORE_BASE_URL
   ? `${CORE_BASE_URL}/api/v1/resigns`
   : '/api/v1/resigns';
+
+const SYSTEM_SETTING_PREFIX = CORE_BASE_URL
+  ? `${CORE_BASE_URL}/api/v1/settings/system`
+  : '/api/v1/settings/system';
 
 function buildListQuery(params?: EmployeeListParams): string {
   if (!params) return '';
@@ -290,5 +296,30 @@ export const resignApi = {
   /** Delete a resignation record. */
   remove(resignId: string): Promise<void> {
     return http.delete<void>(`${RESIGN_PREFIX}/${resignId}`);
+  },
+};
+
+export const systemSettingApi = {
+  /** Fetch active system & branding settings for the current company. */
+  get(): Promise<ApiResponse<SystemSettingResponse>> {
+    return http.get<ApiResponse<SystemSettingResponse>>(SYSTEM_SETTING_PREFIX);
+  },
+
+  /** Save system & branding settings. */
+  upsert(
+    payload: SystemSettingUpsertRequest
+  ): Promise<ApiResponse<SystemSettingResponse>> {
+    return http.put<ApiResponse<SystemSettingResponse>>(
+      SYSTEM_SETTING_PREFIX,
+      payload
+    );
+  },
+
+  /** Reset system & branding settings to defaults. */
+  reset(): Promise<ApiResponse<SystemSettingResponse>> {
+    return http.post<ApiResponse<SystemSettingResponse>>(
+      `${SYSTEM_SETTING_PREFIX}/reset`,
+      {}
+    );
   },
 };

@@ -3,6 +3,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Select } from '@/components/ui/Select';
+import {
+  applyBrandingToDocument,
+  BRANDING_STORAGE_KEY,
+  BRANDING_UPDATED_EVENT,
+  DEFAULT_BRANDING,
+  GENERAL_STORAGE_KEY,
+  readStoredBranding,
+  type BrandingPreferences,
+} from '@/libs/branding';
 import type { Locale } from '@/libs/i18n';
 import { useTranslation } from '@/libs/i18n/text';
 import type { Theme } from '@/libs/theme';
@@ -12,6 +21,7 @@ import {
   type AttendanceSettingResponse,
   type WorkScheduleResponse,
 } from '@/services/attendance';
+import { systemSettingApi } from '@/services/employee';
 import { useAppStore } from '@/stores/useAppStore';
 import { toast } from '@/stores/useToastStore';
 import { ApiError } from '@/types/api.types';
@@ -42,35 +52,7 @@ const DEFAULT_GENERAL: GeneralPreferences = {
   weekStartsOn: 'monday',
 };
 
-const STORAGE_KEY = 'fp_system_general_settings';
-const BRANDING_STORAGE_KEY = 'fp_system_branding_settings';
-
-interface BrandingPreferences {
-  logoUrl: string;
-  faviconUrl: string;
-  signInBgUrl: string;
-  primaryColor: string;
-  emailFooter: string;
-}
-
-const DEFAULT_BRANDING: BrandingPreferences = {
-  logoUrl: '/logo.png',
-  faviconUrl: '/favicon.ico',
-  signInBgUrl: '',
-  primaryColor: '#0D87FF',
-  emailFooter: '',
-};
-
-function readStoredBranding(): BrandingPreferences {
-  if (typeof window === 'undefined') return DEFAULT_BRANDING;
-  try {
-    const raw = localStorage.getItem(BRANDING_STORAGE_KEY);
-    if (!raw) return DEFAULT_BRANDING;
-    return { ...DEFAULT_BRANDING, ...JSON.parse(raw) };
-  } catch {
-    return DEFAULT_BRANDING;
-  }
-}
+const STORAGE_KEY = GENERAL_STORAGE_KEY;
 
 const INPUT_CLASS =
   'w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#080F1F] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:border-[#22D3EE]/50';
@@ -98,6 +80,7 @@ export default function SystemSettingsPage() {
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('general');
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   // General & Region preferences
   const [general, setGeneral] = useState<GeneralPreferences>(readStoredGeneral);
@@ -144,18 +127,104 @@ export default function SystemSettingsPage() {
     }
   }, []);
 
+  const loadSystemSettings = useCallback(async () => {
+    try {
+      const res = await systemSettingApi.get();
+      if (!res.data) return;
+      const d = res.data;
+      const nextGeneral: GeneralPreferences = {
+        systemName: d.system_name || DEFAULT_GENERAL.systemName,
+        supportEmail: d.support_email ?? '',
+        supportPhone: d.support_phone ?? '',
+        timeZone: d.time_zone || DEFAULT_GENERAL.timeZone,
+        dateFormat: d.date_format || DEFAULT_GENERAL.dateFormat,
+        timeFormat: d.time_format || DEFAULT_GENERAL.timeFormat,
+        numberFormat: d.number_format || DEFAULT_GENERAL.numberFormat,
+        currency: d.currency || DEFAULT_GENERAL.currency,
+        weekStartsOn: d.week_starts_on || DEFAULT_GENERAL.weekStartsOn,
+      };
+      const nextBranding: BrandingPreferences = {
+        logoUrl: d.logo_url ?? DEFAULT_BRANDING.logoUrl,
+        faviconUrl: d.favicon_url ?? DEFAULT_BRANDING.faviconUrl,
+        signInBgUrl: d.sign_in_bg_url ?? DEFAULT_BRANDING.signInBgUrl,
+        primaryColor: d.primary_color || DEFAULT_BRANDING.primaryColor,
+        emailFooter: d.email_footer ?? DEFAULT_BRANDING.emailFooter,
+      };
+      setGeneral(nextGeneral);
+      setBranding(nextBranding);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextGeneral));
+        localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(nextBranding));
+        applyBrandingToDocument(nextBranding);
+        window.dispatchEvent(new Event(BRANDING_UPDATED_EVENT));
+      }
+    } catch {
+      // Keep localStorage fallback if API is unreachable.
+    }
+  }, []);
+
   useEffect(() => {
     loadAttendanceSettings();
-  }, [loadAttendanceSettings]);
+    loadSystemSettings();
+  }, [loadAttendanceSettings, loadSystemSettings]);
 
   function handleDiscard() {
     setGeneral(readStoredGeneral());
-    setBranding(readStoredBranding());
+    const storedBranding = readStoredBranding();
+    setBranding(storedBranding);
+    applyBrandingToDocument(storedBranding);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(BRANDING_UPDATED_EVENT));
+    }
     setDraftLocale(locale);
     setDraftTheme(theme);
     setSystemNameError(null);
     loadAttendanceSettings();
+    loadSystemSettings();
     toast.success('Changes discarded');
+  }
+
+  async function handleResetDefault() {
+    setResetting(true);
+    try {
+      const res = await systemSettingApi.reset();
+      const d = res.data;
+      const nextGeneral: GeneralPreferences = {
+        systemName: d?.system_name ?? DEFAULT_GENERAL.systemName,
+        supportEmail: d?.support_email ?? DEFAULT_GENERAL.supportEmail,
+        supportPhone: d?.support_phone ?? DEFAULT_GENERAL.supportPhone,
+        timeZone: d?.time_zone ?? DEFAULT_GENERAL.timeZone,
+        dateFormat: d?.date_format ?? DEFAULT_GENERAL.dateFormat,
+        timeFormat: d?.time_format ?? DEFAULT_GENERAL.timeFormat,
+        numberFormat: d?.number_format ?? DEFAULT_GENERAL.numberFormat,
+        currency: d?.currency ?? DEFAULT_GENERAL.currency,
+        weekStartsOn: d?.week_starts_on ?? DEFAULT_GENERAL.weekStartsOn,
+      };
+      const nextBranding: BrandingPreferences = {
+        logoUrl: d?.logo_url ?? DEFAULT_BRANDING.logoUrl,
+        faviconUrl: d?.favicon_url ?? DEFAULT_BRANDING.faviconUrl,
+        signInBgUrl: d?.sign_in_bg_url ?? DEFAULT_BRANDING.signInBgUrl,
+        primaryColor: d?.primary_color ?? DEFAULT_BRANDING.primaryColor,
+        emailFooter: d?.email_footer ?? DEFAULT_BRANDING.emailFooter,
+      };
+      setGeneral(nextGeneral);
+      setBranding(nextBranding);
+      setSystemNameError(null);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextGeneral));
+        localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(nextBranding));
+        applyBrandingToDocument(nextBranding);
+        window.dispatchEvent(new Event(BRANDING_UPDATED_EVENT));
+      }
+      toast.success('Reset to default', 'Default system and branding settings restored.');
+    } catch (err) {
+      toast.error(
+        'Reset failed',
+        err instanceof ApiError ? err.message : 'Unable to reset settings.'
+      );
+    } finally {
+      setResetting(false);
+    }
   }
 
   async function handleSave() {
@@ -167,9 +236,35 @@ export default function SystemSettingsPage() {
 
     setSaving(true);
     try {
+      const savedRes = await systemSettingApi.upsert({
+        system_name: general.systemName.trim(),
+        support_email: general.supportEmail.trim() || null,
+        support_phone: general.supportPhone.trim() || null,
+        time_zone: general.timeZone,
+        date_format: general.dateFormat,
+        time_format: general.timeFormat,
+        number_format: general.numberFormat,
+        currency: general.currency,
+        week_starts_on: general.weekStartsOn,
+        logo_url: branding.logoUrl.trim() || null,
+        favicon_url: branding.faviconUrl.trim() || null,
+        sign_in_bg_url: branding.signInBgUrl.trim() || null,
+        primary_color: /^#[0-9A-Fa-f]{6}$/.test(branding.primaryColor.trim())
+          ? branding.primaryColor.trim().toUpperCase()
+          : DEFAULT_BRANDING.primaryColor,
+        email_footer: branding.emailFooter.trim() || null,
+      });
+
       if (typeof window !== 'undefined') {
+        const nextBranding: BrandingPreferences = {
+          ...branding,
+          primaryColor: savedRes.data?.primary_color ?? branding.primaryColor,
+        };
+        setBranding(nextBranding);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(general));
-        localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(branding));
+        localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(nextBranding));
+        applyBrandingToDocument(nextBranding);
+        window.dispatchEvent(new Event(BRANDING_UPDATED_EVENT));
       }
       setLocale(draftLocale);
       setTheme(draftTheme);
@@ -233,7 +328,15 @@ export default function SystemSettingsPage() {
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={resetting || saving}
+            onClick={handleResetDefault}
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-white/[0.08] dark:bg-[#111C35] dark:text-slate-200 dark:hover:bg-white/[0.06]"
+          >
+            {resetting ? 'Resetting...' : 'Reset Default'}
+          </button>
           <button
             type="button"
             onClick={handleDiscard}
@@ -243,7 +346,7 @@ export default function SystemSettingsPage() {
           </button>
           <button
             type="button"
-            disabled={saving}
+            disabled={saving || resetting}
             onClick={handleSave}
             className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:opacity-60"
           >
