@@ -245,6 +245,44 @@ export interface ResignListParams {
   search?: string;
 }
 
+export interface SystemSettingUpsertRequest {
+  system_name: string;
+  support_email?: string | null;
+  support_phone?: string | null;
+  time_zone: string;
+  date_format: string;
+  time_format: string;
+  number_format: string;
+  currency: string;
+  week_starts_on: string;
+  logo_url?: string | null;
+  favicon_url?: string | null;
+  sign_in_bg_url?: string | null;
+  primary_color: string;
+  email_footer?: string | null;
+}
+
+export interface SystemSettingResponse {
+  id: string | null;
+  company_code: string | null;
+  system_name: string;
+  support_email: string | null;
+  support_phone: string | null;
+  time_zone: string;
+  date_format: string;
+  time_format: string;
+  number_format: string;
+  currency: string;
+  week_starts_on: string;
+  logo_url: string | null;
+  favicon_url: string | null;
+  sign_in_bg_url: string | null;
+  primary_color: string;
+  email_footer: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
 export interface EmployeeTypeListParams {
   skip?: number;
   limit?: number;
@@ -469,6 +507,44 @@ export interface ResignListParams {
   resign_status_id?: string;
   blacklist?: boolean;
   search?: string;
+}
+
+export interface SystemSettingUpsertRequest {
+  system_name: string;
+  support_email?: string | null;
+  support_phone?: string | null;
+  time_zone: string;
+  date_format: string;
+  time_format: string;
+  number_format: string;
+  currency: string;
+  week_starts_on: string;
+  logo_url?: string | null;
+  favicon_url?: string | null;
+  sign_in_bg_url?: string | null;
+  primary_color: string;
+  email_footer?: string | null;
+}
+
+export interface SystemSettingResponse {
+  id: string | null;
+  company_code: string | null;
+  system_name: string;
+  support_email: string | null;
+  support_phone: string | null;
+  time_zone: string;
+  date_format: string;
+  time_format: string;
+  number_format: string;
+  currency: string;
+  week_starts_on: string;
+  logo_url: string | null;
+  favicon_url: string | null;
+  sign_in_bg_url: string | null;
+  primary_color: string;
+  email_footer: string | null;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 export interface EmployeeTypeListParams {

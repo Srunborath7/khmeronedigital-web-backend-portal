@@ -4,6 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { NAV_ITEMS, NAV_SECTIONS } from '@/libs/navigation';
+import {
+  BRANDING_UPDATED_EVENT,
+  readStoredBranding,
+  readStoredSystemName,
+} from '@/libs/branding';
 import { useTranslation } from '@/libs/i18n/text';
 import { canAccessPermission } from '@/libs/permissions';
 import { useAppStore } from '@/stores/useAppStore';
@@ -36,6 +41,27 @@ export function Sidebar({
   const { t } = useTranslation();
   const currentUser = useAppStore((s) => s.currentUser);
   const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({});
+  const [logoUrl, setLogoUrl] = useState('');
+  const [logoError, setLogoError] = useState(false);
+  const [customSystemName, setCustomSystemName] = useState('');
+
+  useEffect(() => {
+    const syncBranding = () => {
+      const b = readStoredBranding();
+      setLogoUrl(b.logoUrl.trim());
+      setLogoError(false);
+      setCustomSystemName(readStoredSystemName());
+    };
+    syncBranding();
+    window.addEventListener(BRANDING_UPDATED_EVENT, syncBranding);
+    window.addEventListener('storage', syncBranding);
+    return () => {
+      window.removeEventListener(BRANDING_UPDATED_EVENT, syncBranding);
+      window.removeEventListener('storage', syncBranding);
+    };
+  }, []);
+
+  const displayBrandName = customSystemName || brandName;
   const navRef = useRef<HTMLElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
   const [showThumb, setShowThumb] = useState(false);
@@ -124,13 +150,23 @@ export function Sidebar({
           className="flex items-center gap-3 overflow-hidden"
           onClick={onCloseMobile}
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary font-semibold text-white shadow-lg shadow-primary/25">
-            {brandInitial}
-          </span>
+          {logoUrl && !logoError ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={logoUrl}
+              alt={displayBrandName}
+              onError={() => setLogoError(true)}
+              className="h-9 w-9 shrink-0 rounded-xl border border-slate-200/80 bg-white object-contain p-0.5 shadow-sm dark:border-white/10"
+            />
+          ) : (
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary font-semibold text-white shadow-lg shadow-primary/25">
+              {brandInitial}
+            </span>
+          )}
           {!collapsed && (
             <div className="min-w-0">
               <span className="block truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-white">
-                {brandName}
+                {displayBrandName}
               </span>
               <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
                 {companyCode ? `Tenant · ${companyCode}` : 'Admin Portal'}
