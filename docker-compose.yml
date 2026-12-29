@@ -9,10 +9,10 @@ services:
     build:
       context: .
       args:
-        NEXT_PUBLIC_API_BASE_URL: http://localhost:8002
-        NEXT_PUBLIC_CORE_API_BASE_URL: http://localhost:8004
-        NEXT_PUBLIC_ATTENDANCE_API_BASE_URL: http://localhost:8006
-        NEXT_PUBLIC_INVENTORY_API_BASE_URL: http://localhost:8008
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost}
+        NEXT_PUBLIC_CORE_API_BASE_URL: ${NEXT_PUBLIC_CORE_API_BASE_URL:-http://localhost}
+        NEXT_PUBLIC_ATTENDANCE_API_BASE_URL: ${NEXT_PUBLIC_ATTENDANCE_API_BASE_URL:-http://localhost}
+        NEXT_PUBLIC_INVENTORY_API_BASE_URL: ${NEXT_PUBLIC_INVENTORY_API_BASE_URL:-http://localhost}
     container_name: khmeronedigital-web-backend-portal
     restart: unless-stopped
     # No `ports:` here on purpose — reached through Nginx gateway over khmeronedigital-net.
